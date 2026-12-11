@@ -157,7 +157,8 @@ public class LinterVisitor: IVisitor<MarkdownFile>
         var tabs = new Dictionary<string, MarkdownFile>(StringComparer.OrdinalIgnoreCase);
         foreach (var page in NavigationPage.OrderPages(MountedPages(roots).Where(page =>
                      page.NavigationVisible && page.NavigationPlacement == NavigationPlacement.Top &&
-                     NavigationPage.IsTopLevel(page, _rootPath))))
+                     NavigationPage.IsTopLevel(page, _rootPath)))
+                     .ThenBy(GetNavigationEntryPath, StringComparer.Ordinal))
         {
             var title = NavigationPage.GetTitle(page);
             if (!tabs.TryAdd(title, page) && !ReferenceEquals(GetVisibleParent(tabs[title]), GetVisibleParent(page)))
