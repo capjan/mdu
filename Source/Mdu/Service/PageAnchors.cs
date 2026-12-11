@@ -26,7 +26,7 @@ public sealed class PageAnchors
     /// Returns the anchors of the Markdown page at <paramref name="filePath"/>, or <c>null</c> when the page
     /// cannot be rendered, in which case its links are not checked.
     /// </summary>
-    public Anchors? Read(string filePath, string markdown, string? sourceRootPath = null)
+    public Anchors? Read(string filePath, string markdown, string? sourceRootPath = null, string? frontMatter = null)
     {
         var key = Path.GetFullPath(filePath);
         if (_cache.TryGetValue(key, out var cached)) return cached;
@@ -35,7 +35,7 @@ public sealed class PageAnchors
         try
         {
             var expanded = OpenApiMarkdownRenderer.ExpandCodeBlocks(markdown, filePath, sourceRootPath);
-            var html = _renderer.RenderMarkdownFragment(expanded);
+            var html = _renderer.RenderMarkdownFragment(expanded, Slides.ReadFrontMatter(frontMatter));
             anchors = ReadAnchors(html);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)

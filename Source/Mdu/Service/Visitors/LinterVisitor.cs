@@ -357,7 +357,7 @@ public class LinterVisitor: IVisitor<MarkdownFile>
         var markdown = page.ReadMarkdown();
         if (!string.IsNullOrEmpty(page.FrontMatter) && markdown.StartsWith(page.FrontMatter, StringComparison.Ordinal))
             markdown = markdown[page.FrontMatter.Length..].TrimStart('\r', '\n');
-        return _pageAnchors.Read(filePath, markdown, page.SourceRootPath);
+        return _pageAnchors.Read(filePath, markdown, page.SourceRootPath, page.FrontMatter);
     }
 
     private MarkdownFile? FindPage(string filePath) =>

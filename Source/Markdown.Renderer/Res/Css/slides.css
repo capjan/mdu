@@ -1,0 +1,267 @@
+.slide-deck {
+    --slide-width: 1920px;
+    --slide-height: 1080px;
+    --slide-ratio: 16 / 9;
+    color: var(--text-primary);
+}
+
+.slide-deck [hidden] {
+    display: none;
+}
+
+.slide-views {
+    display: grid;
+    gap: 1rem;
+    min-height: 0;
+}
+
+.slide-viewport {
+    position: relative;
+    aspect-ratio: var(--slide-ratio);
+    overflow: hidden;
+    background: var(--surface-current);
+    border-radius: 0.5rem;
+    box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.deck-slide {
+    box-sizing: border-box;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--slide-width);
+    height: var(--slide-height);
+    padding: calc(var(--slide-height) * .10) calc(var(--slide-width) * .075);
+    overflow: hidden;
+    transform: translate(-50%, -50%) scale(var(--slide-scale, 1));
+    background: var(--page-background);
+    font-size: calc(var(--slide-height) / 26);
+    line-height: 1.4;
+}
+
+.deck-slide-content > :first-child {
+    margin-top: 0;
+}
+
+.markdown-content .deck-slide h1 {
+    font-size: 2.5em;
+    margin-bottom: .35em;
+}
+
+.markdown-content .deck-slide h2 {
+    font-size: 1.75em;
+    margin-bottom: .4em;
+}
+
+.markdown-content .deck-slide h3 {
+    font-size: 1.3em;
+}
+
+.deck-slide :is(pre, table, .code-toolbar) {
+    font-size: .75em;
+}
+
+.deck-slide table :is(th, td) {
+    font-size: inherit;
+}
+
+.deck-slide img,
+.deck-slide svg {
+    max-width: 100%;
+}
+
+.deck-slide a:focus-visible,
+.deck-slide button:focus-visible {
+    outline-offset: -2px;
+}
+
+.slide-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .75rem;
+    margin: .75rem 0;
+}
+
+.slide-controls button,
+.markdown-content .slide-controls .slide-download {
+    background: var(--surface-current);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--control-rest);
+    cursor: pointer;
+    font: inherit;
+    padding: .3em .65em;
+    text-decoration: none;
+}
+
+.slide-controls button:hover,
+.markdown-content .slide-controls .slide-download:hover,
+.slide-controls button[aria-pressed="true"] {
+    background: var(--control-current-fill);
+    color: var(--control-current);
+}
+
+.slide-fullscreen-button svg {
+    display: block;
+    width: 1.15em;
+    height: 1.15em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.markdown-content .slide-controls .slide-download:focus-visible {
+    border-radius: 6px;
+}
+
+.slide-controls button:disabled {
+    color: var(--control-disabled);
+    cursor: default;
+}
+
+.slide-controls progress {
+    flex: 1 1 5rem;
+    min-width: 0;
+    accent-color: var(--link);
+}
+
+.slide-controls [data-action="controls"] {
+    padding: .2em .4em;
+    border-color: transparent;
+    background: transparent;
+    line-height: 1;
+}
+
+.slide-count,
+.slide-timing {
+    font-variant-numeric: tabular-nums;
+}
+
+.slide-message:not(:empty) {
+    color: var(--text-secondary);
+}
+
+:is(.slide-deck:fullscreen, .slide-fullscreen-dialog > .slide-deck) .slide-message {
+    position: absolute;
+    inset: 0 1rem auto;
+    z-index: 1;
+    margin: .5rem 0;
+    pointer-events: none;
+}
+
+.slide-blackout .slide-message {
+    visibility: hidden;
+}
+
+.slide-blackout .slide-viewport {
+    background: var(--page-background);
+    box-shadow: none;
+}
+
+.slide-blackout .deck-slide {
+    visibility: hidden;
+}
+
+:is(.slide-deck:fullscreen, .slide-fullscreen-dialog > .slide-deck) {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    background: var(--page-background);
+    padding: .75rem;
+}
+
+:is(.slide-deck:fullscreen, .slide-fullscreen-dialog > .slide-deck) .slide-viewport {
+    aspect-ratio: auto;
+}
+
+:is(.slide-deck:fullscreen, .slide-fullscreen-dialog > .slide-deck).slide-blackout {
+    background: var(--page-background);
+}
+
+:is(.slide-deck:fullscreen, .slide-fullscreen-dialog > .slide-deck).slide-blackout .slide-controls > :not([data-action="blackout"]) {
+    visibility: hidden;
+}
+
+:is(.slide-deck:fullscreen, .slide-fullscreen-dialog > .slide-deck).slide-blackout [data-action="blackout"] {
+    position: absolute;
+    inset: 0;
+    background: var(--page-background);
+    border: 0;
+    border-radius: 0;
+    color: transparent;
+    outline-offset: -3px;
+}
+
+.slide-presenter :is(.site-header, .top-navigation, .site-sidebar, .sidebar-resizer, .page-breadcrumbs,
+    .breadcrumbs, .page-footer, .page-meta, .page-pagination, .made-with-mdu, .back-to-top-rail) {
+    display: none;
+}
+
+.slide-presenter :is(.site-layout, .site-main, .content-layout, .markdown-content) {
+    display: block;
+    margin: 0;
+    max-width: none;
+}
+
+.slide-presenter .site-main {
+    padding: 1rem;
+}
+
+.slide-presenter .slide-views:has(.slide-next:not([hidden])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.slide-notes {
+    border-top: 1px solid var(--border);
+    padding: 1rem 0;
+}
+
+.slide-presenter :is(.slide-deck:fullscreen, .slide-fullscreen-dialog > .slide-deck) {
+    grid-template-rows: minmax(0, 2fr) auto minmax(0, 1fr);
+}
+
+.slide-presenter :is(.slide-deck:fullscreen, .slide-fullscreen-dialog > .slide-deck):has(.slide-controls[hidden]) {
+    grid-template-rows: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.slide-presenter :is(.slide-deck:fullscreen, .slide-fullscreen-dialog > .slide-deck) .slide-notes {
+    overflow: auto;
+}
+
+.slide-logo {
+    position: absolute;
+    right: calc(var(--slide-width) * .075);
+    bottom: calc(var(--slide-height) * .04);
+}
+
+.slide-logo :is(.site-brand-logo-slot, .site-brand-logo) {
+    width: calc(var(--slide-height) * .05);
+    height: calc(var(--slide-height) * .05);
+    margin: 0;
+}
+
+.markdown-content .slide-notes h2 {
+    margin-top: 0;
+}
+
+.slide-fullscreen-dialog {
+    box-sizing: border-box;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--page-background);
+    color: var(--text-primary);
+}
+
+.slide-fullscreen-dialog > .slide-deck {
+    position: relative;
+    box-sizing: border-box;
+    height: 100%;
+}

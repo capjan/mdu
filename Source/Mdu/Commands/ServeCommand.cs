@@ -259,7 +259,10 @@ public sealed class ServeCommand
         foreach (var (pagePath, page) in _pages)
         {
             _pendingPages[pagePath] = page;
-            _pendingOutputs[GetPageOutputPath(page)] = page;
+            var htmlPath = GetPageOutputPath(page);
+            _pendingOutputs[htmlPath] = page;
+            if (Slides.ReadFrontMatter(page.FrontMatter) is { PublishPdf: true } && PdfCommand.IsPdfVisible(page.FrontMatter))
+                _pendingOutputs[MarkdigVisitor.GetSlidePdfPath(_outputPath, htmlPath)] = page;
             var alias = GetAliasOutputPath(page);
             if (alias is not null) _pendingOutputs[alias] = page;
             var specificationPages = rendererVisitor.GetPreparedSpecificationPagePaths(page);
@@ -281,8 +284,9 @@ public sealed class ServeCommand
 
     private async Task PrepareOutputAsync(string path, CancellationToken cancellationToken)
     {
-        // Assets and unavailable PDFs need no rendering. Existing HTML still shares the lock with its writer.
+        // Deck PDFs share the rendering lock with their HTML page.
         if (!Path.GetExtension(path).Equals(".html", StringComparison.OrdinalIgnoreCase) &&
+            !(Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase) && ReservedOutput.Contains(_outputPath, path)) &&
             !_pendingOutputs.ContainsKey(path) && !_pendingOutputs.ContainsKey(Path.Combine(path, "index.html")))
             return;
         await _renderLock.WaitAsync(cancellationToken);
@@ -293,6 +297,7 @@ public sealed class ServeCommand
                 foreach (var (pagePath, candidate) in _pages)
                     if (_unfinishedPages.Contains(pagePath) &&
                         (PathComparer.Equals(path, GetPageOutputPath(candidate)) ||
+                         PathComparer.Equals(path, MarkdigVisitor.GetSlidePdfPath(_outputPath, GetPageOutputPath(candidate))) ||
                          PathComparer.Equals(path, GetAliasOutputPath(candidate)) ||
                          _openApiSpecPagesByPage.GetValueOrDefault(pagePath)?.Contains(path, PathComparer) == true))
                         throw new InvalidOperationException("The page update failed. Fix the source and save again.");
@@ -927,7 +932,10 @@ public sealed class ServeCommand
 
         foreach (var page in _pages.Values)
         {
-            currentFiles.Add(GetPageOutputPath(page));
+            var pagePath = GetPageOutputPath(page);
+            currentFiles.Add(pagePath);
+            if (Slides.ReadFrontMatter(page.FrontMatter) is { PublishPdf: true } && PdfCommand.IsPdfVisible(page.FrontMatter))
+                currentFiles.Add(MarkdigVisitor.GetSlidePdfPath(_outputPath, pagePath));
             var aliasPath = GetAliasOutputPath(page);
             if (aliasPath is not null) currentFiles.Add(aliasPath);
         }

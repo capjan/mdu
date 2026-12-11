@@ -14,6 +14,55 @@ namespace Mdu.Test;
 public class SitePdfTest
 {
     [Theory]
+    [InlineData("slides.pdf: false")]
+    [InlineData("pdf.visible: false")]
+    public void PublishesDedicatedSlideDownloadWithoutAnExplicitPdfLink(string optOut)
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"mdu-slide-download-{Guid.NewGuid():N}");
+        var docs = Path.Combine(root, "docs");
+        var site = Path.Combine(root, "site");
+        Directory.CreateDirectory(docs);
+        try
+        {
+            File.WriteAllText(Path.Combine(docs, "README.md"), """
+                ---
+                title: Deck
+                layout: slides
+                ---
+                # First slide
+
+                [Jump to the second slide](#/2)
+
+                ---
+
+                ## SecondSlide
+
+                > [!SPEAKER]
+                > SpeakerOnlyContent
+                """);
+            Assert.Equal(0, Render(docs, site));
+            var html = File.ReadAllText(Path.Combine(site, "index.html"));
+            Assert.Matches("(?s)<div class=\"slide-controls\".*?<a class=\"slide-download\" href=\"_mdu/slides/index.pdf\" download=\"Deck.pdf\"", html);
+            var pdf = File.ReadAllText(Path.Combine(site, "_mdu", "slides", "index.pdf"), Encoding.Latin1);
+            Assert.Contains("/Count 2", pdf);
+            Assert.Contains("/MediaBox [0 0 720 405]", pdf);
+            Assert.Contains(Hex("SecondSlide"), pdf);
+            Assert.DoesNotContain(Hex("SpeakerOnlyContent"), pdf);
+            Assert.Contains("/Dest [", pdf);
+
+            var source = Path.Combine(docs, "README.md");
+            File.WriteAllText(source, File.ReadAllText(source).Replace("layout: slides", "layout: slides\n" + optOut, StringComparison.Ordinal));
+            Assert.Equal(0, Render(docs, site));
+            Assert.False(File.Exists(Path.Combine(site, "_mdu", "slides", "index.pdf")));
+            Assert.DoesNotContain("Download slides as PDF", File.ReadAllText(Path.Combine(site, "index.html")));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
     [InlineData("", "Guide.md", "Guide.pdf")]
     [InlineData("", "Topic/README.md", "Topic.pdf")]
     [InlineData(":rocket: API Guide", "Guide.md", "API Guide.pdf")]

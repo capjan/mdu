@@ -7,6 +7,13 @@ namespace Mdu.Test;
 
 public class LinterVisitorTest
 {
+    [Fact]
+    public void XyChartLinksAreCheckedForMissingDestinations()
+    {
+        WithPage("Overview.md", "# Overview\n\n```mermaid\nxychart\nbar [1]\nclick s1p1 href \"missing.md\"\n```",
+            "Overview", 0, errors => Assert.Equal(RuleCodes.LocalLinkExists, CodeOf(Assert.Single(errors))));
+    }
+
     [Theory]
     [InlineData("\"Guide.md\"")]
     [InlineData("Guide.md")]

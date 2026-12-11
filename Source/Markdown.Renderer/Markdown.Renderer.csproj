@@ -15,6 +15,7 @@
     <ItemGroup>
       <None Remove="Res\Css\main.css" />
       <EmbeddedResource Include="Res\Css\main.css" />
+      <EmbeddedResource Include="Res\Css\slides.css;Res\Js\slides.js" />
       <None Remove="Res\Css\hero.css" />
       <EmbeddedResource Include="Res\Css\hero.css" />
       <None Remove="Res\Css\dashboard.css" />

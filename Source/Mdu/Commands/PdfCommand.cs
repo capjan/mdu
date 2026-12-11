@@ -96,7 +96,11 @@ public sealed class PdfCommand(GraphBuilder graphBuilder, PdfRenderer pdfRendere
             var selected = files.ToArray();
             // Only the tags of the exported pages matter, not those of other pages in the folder.
             if (Tags.Report(rootPath, selected.Select(item => item.File))) return 1;
-            return WritePdf(rootPath, outputPath, selected, includeFrontMatter: singleFilePath is null);
+            var slides = selected.Length == 1 && (singleFilePath is not null || settings.PdfRootPage is not null)
+                ? Slides.ReadFrontMatter(selected[0].File.FrontMatter)
+                : null;
+            var logo = slides is { ShowLogo: true } ? HtmlRenderer.GetSlidePdfLogo(rootPath, siteConfiguration.LogoLight) : null;
+            return WritePdf(rootPath, outputPath, selected, includeFrontMatter: singleFilePath is null, slides: slides, slideLogo: logo);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -185,7 +189,9 @@ public sealed class PdfCommand(GraphBuilder graphBuilder, PdfRenderer pdfRendere
         bool includeFrontMatter,
         bool reuseUnchanged = false,
         bool trackSitePdf = false,
-        Action<string, PdfSourceSection[]>? defer = null)
+        Action<string, PdfSourceSection[]>? defer = null,
+        Slides? slides = null,
+        string? slideLogo = null)
     {
         PdfSourceSection[] sections;
         try
@@ -196,6 +202,7 @@ public sealed class PdfCommand(GraphBuilder graphBuilder, PdfRenderer pdfRendere
                 .Select(item =>
                 {
                     var source = RemoveFrontMatter(item.File.ReadMarkdown(), item.File.FrontMatter);
+                    if (slides is null && Slides.ReadFrontMatter(item.File.FrontMatter) is not null) source = Slides.RemoveNotes(source);
                     IReadOnlySet<int> excludedBlocks;
                     try
                     {
@@ -240,7 +247,8 @@ public sealed class PdfCommand(GraphBuilder graphBuilder, PdfRenderer pdfRendere
         string? malformedLink;
         try
         {
-            malformedLink = trackSitePdf ? null : FindMalformedPdfLink(sections);
+            malformedLink = trackSitePdf ? null : FindMalformedPdfLink(slides is null ? sections :
+                [sections[0] with { Markdown = Slides.RemoveNotes(sections[0].Markdown) }]);
         }
         catch (PdfHiddenContentException exception)
         {
@@ -263,8 +271,13 @@ public sealed class PdfCommand(GraphBuilder graphBuilder, PdfRenderer pdfRendere
             defer(outputPath, sections);
             return 0;
         }
-        return WritePreparedPdf(outputPath, sections, trackSitePdf,
-            stream => pdfRenderer.WritePdf(stream, Path.GetFileNameWithoutExtension(outputPath), sections, includeFrontMatter));
+        return WritePreparedPdf(outputPath, sections, trackSitePdf, stream =>
+        {
+            if (slides is null)
+                pdfRenderer.WritePdf(stream, Path.GetFileNameWithoutExtension(outputPath), sections, includeFrontMatter);
+            else
+                pdfRenderer.WriteSlidePdf(stream, sections[0], slides, logoPath: slideLogo);
+        });
     }
 
     private int WritePreparedPdf(string outputPath, PdfSourceSection[] sections, bool trackSitePdf, Action<Stream> write)
@@ -279,7 +292,7 @@ public sealed class PdfCommand(GraphBuilder graphBuilder, PdfRenderer pdfRendere
             File.Move(temporaryPath, outputPath, true);
             if (trackSitePdf) _sitePdfSections[outputPath] = sections;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or XmlException or PdfHiddenContentException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or XmlException or PdfHiddenContentException or InvalidOperationException)
         {
             Console.Error.WriteLine($"Could not write PDF: {exception.Message}");
             if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
@@ -400,7 +413,7 @@ public sealed class PdfCommand(GraphBuilder graphBuilder, PdfRenderer pdfRendere
             : markdown;
 
 
-    private static bool IsPdfVisible(string frontMatter)
+    internal static bool IsPdfVisible(string frontMatter)
     {
         if (!frontMatter.Contains("pdf", StringComparison.Ordinal)) return true;
         if (FrontMatterYaml.ReadMapping(frontMatter) is not { } metadata) return true;

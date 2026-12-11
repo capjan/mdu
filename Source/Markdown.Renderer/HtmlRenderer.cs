@@ -290,11 +290,11 @@ public partial class HtmlRenderer
         return providers;
     }
 
-    public string RenderMarkdownFragment(string markdown)
+    public string RenderMarkdownFragment(string markdown, Slides? slides = null)
     {
         var document = ParseMarkdown(markdown);
         ApplyCodeAnnotations(document, null);
-        return RenderFragment(document);
+        return slides is null ? RenderFragment(document) : slides.Render(document, _pipeline, markdown, string.Empty);
     }
 
     /// <summary>Renders PDF content without regions excluded from PDF output.</summary>
@@ -306,6 +306,27 @@ public partial class HtmlRenderer
         PdfHiddenContent.Remove(document);
         ApplyCodeAnnotations(document, codeAnnotations);
         return RenderFragment(document);
+    }
+
+    internal string RenderSlidePdfFragment(string markdown, Slides slides, bool? codeAnnotations, GlossaryScope? glossaryScope)
+    {
+        var pipeline = glossaryScope?.Pipeline ?? _pipeline;
+        var document = ParseMarkdown(markdown, pipeline: pipeline);
+        ApplyCodeAnnotations(document, codeAnnotations);
+        return slides.Render(document, pipeline, markdown, string.Empty, forPdf: true);
+    }
+
+    internal string? GetSlidePdfLogo() => _basePath is null ? null : GetSlidePdfLogo(_basePath, _siteConfiguration.LogoLight);
+
+    public static string? GetSlidePdfLogo(string rootPath, string? logo)
+    {
+        if (string.IsNullOrEmpty(logo) || !Path.GetExtension(logo).Equals(".svg", StringComparison.OrdinalIgnoreCase) ||
+            Uri.TryCreate(logo, UriKind.Absolute, out _)) return null;
+        var path = Path.GetFullPath(logo, rootPath);
+        var relative = Path.GetRelativePath(rootPath, path);
+        return Path.IsPathRooted(relative) || relative == ".." ||
+            relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) || !File.Exists(path)
+            ? null : path;
     }
 
     /// <summary>Returns whether the first level-one heading, which usually provides the page title, is hidden in PDF output.</summary>
@@ -361,7 +382,9 @@ public partial class HtmlRenderer
         PageNavigation? pageNavigation = null,
         IReadOnlyList<PageTagLink>? pageTags = null,
         IReadOnlyList<PageTagLink>? tagSectionLinks = null,
-        bool? codeAnnotations = null)
+        bool? codeAnnotations = null,
+        Slides? slides = null,
+        string? slidePdfUrl = null)
     {
         var prefix = string.Concat(Enumerable.Repeat("../", nestingDeep));
         var cssFileLink = MainCssLink(prefix);
@@ -375,15 +398,19 @@ public partial class HtmlRenderer
         var hasIconSearch = document.Descendants<FencedCodeBlock>()
             .Any(block => string.Equals(block.Info, IconSearch.CodeBlockLanguage, StringComparison.OrdinalIgnoreCase));
         if (hasIconSearch) EnsureIconSearchAssets();
-        var renderedMarkdown = dashboard is null ? document.ToHtml(pipeline) : Dashboard.Render(document, pipeline, dashboard);
-        var hasHero = renderedMarkdown.Contains(" data-hero-scene=\"", StringComparison.Ordinal);
+        var renderedMarkdown = slides is not null ? slides.Render(document, pipeline, markdown,
+                slides.ShowLogo ? RenderSiteLogo(prefix, _siteConfiguration) : string.Empty,
+                pdfUrl: slidePdfUrl, pdfTitle: title)
+            : dashboard is not null ? Dashboard.Render(document, pipeline, dashboard) : document.ToHtml(pipeline);
+        var hasHero = slides is null && renderedMarkdown.Contains(" data-hero-scene=\"", StringComparison.Ordinal);
         var heroScripts = hasHero ? string.Concat(Hero.ScriptNamesFor(renderedMarkdown)
             .Select(name => _siteAssets.Script(name, () => Resources.ScriptContent(name), prefix))) : string.Empty;
         // Only rendered phase controls need the playback script, not diagrams without phases or invalid ones.
         var hasIsometricDiagram = renderedMarkdown.Contains(DiagramRenderer.IsometricPhaseControlsMarker, StringComparison.Ordinal);
         var imageZoomScript = ImageZoom.ScriptFor(renderedMarkdown, imageZoom, prefix);
         if (imageZoomScript.Length > 0) EnsureImageZoomAssets();
-        renderedMarkdown = MediaLinkEmbedder.ReplaceStandaloneLinks(renderedMarkdown, out var mediaProviders);
+        IReadOnlyCollection<string> mediaProviders = [];
+        if (slides is null) renderedMarkdown = MediaLinkEmbedder.ReplaceStandaloneLinks(renderedMarkdown, out mediaProviders);
         var pageHero = hasHero ? Hero.ExtractFullWidth(ref renderedMarkdown) : string.Empty;
         renderedMarkdown = InsertFootnotesTitle(renderedMarkdown);
         renderedMarkdown = PageTags.InsertSectionLinks(renderedMarkdown, tagSectionLinks);
@@ -403,20 +430,21 @@ public partial class HtmlRenderer
                 return match.Value.Insert(openEnd + 1, iconHtml + " ");
             }, 1);
         }
-        var providersForSettings = siteMediaProviders is { Count: > 0 } ? siteMediaProviders : mediaProviders;
-        var showToc = dashboard is null && pageNavigation?.Toc != false;
+        var providersForSettings = slides is not null ? [] : siteMediaProviders is { Count: > 0 } ? siteMediaProviders : mediaProviders;
+        var showToc = slides is null && dashboard is null && pageNavigation?.Toc != false;
         var tocHeadings = showToc ? GetTableOfContentsHeadings(renderedMarkdown) : [];
         var hasToc = tocHeadings.Count > 0;
-        var pageHeading = GetPageHeadingTitle(renderedMarkdown);
-        renderedMarkdown = InsertHeadingPermalinks(renderedMarkdown);
+        var pageHeading = slides is null ? GetPageHeadingTitle(renderedMarkdown) : title;
+        if (slides is null) renderedMarkdown = InsertHeadingPermalinks(renderedMarkdown);
         renderedMarkdown = CollapseOpenApiBlocks(renderedMarkdown);
         renderedMarkdown = ShareOpenApiTabPanels(renderedMarkdown);
         var hasOpenApiInteractiveContent = renderedMarkdown.Contains("class=\"openapi-responses\"", StringComparison.Ordinal) ||
                                            renderedMarkdown.Contains("class=\"openapi-tag-list\"", StringComparison.Ordinal) ||
                                            renderedMarkdown.Contains("class=\"openapi-request-body\"", StringComparison.Ordinal);
-        renderedMarkdown = InsertEditPageLink(renderedMarkdown, editPageLink, out var editLinkInserted);
+        var editLinkInserted = false;
+        if (slides is null) renderedMarkdown = InsertEditPageLink(renderedMarkdown, editPageLink, out editLinkInserted);
         // A dashboard is a start page: it can carry tags for the tag pages, but shows none itself.
-        if (dashboard is null) renderedMarkdown = PageTags.InsertAfterTitle(renderedMarkdown, pageTags);
+        if (slides is null && dashboard is null) renderedMarkdown = PageTags.InsertAfterTitle(renderedMarkdown, pageTags);
         var breadcrumbMarkup = dashboard is null && pageNavigation?.Breadcrumbs != false
             ? RenderBreadcrumbs(renderedMarkdown, breadcrumbs ?? Array.Empty<BreadcrumbItem>())
             : string.Empty;
@@ -446,6 +474,7 @@ public partial class HtmlRenderer
             ["CSS_LINK"] = HtmlEncoder.Default.Encode(model.CssLink),
             ["SITE_NAME"] = HtmlEncoder.Default.Encode(_siteConfiguration.SiteName),
             ["SITE_BRAND"] = RenderSiteBrand(prefix, _siteConfiguration, pageHeading),
+            ["PAGE_POLICY"] = slides is null ? string.Empty : Slides.ResourcePolicy,
             ["FAVICON_LINK"] = RenderFavicon(prefix, _siteConfiguration),
             ["SITE_THEME_STYLE"] = _siteAssets.Styles("theme", () => RenderThemeStyles(_siteConfiguration), prefix),
             ["SEARCH_SCRIPT_LINK"] = HtmlEncoder.Default.Encode(searchScriptLink),
@@ -473,7 +502,8 @@ public partial class HtmlRenderer
             ["MARKDOWN"] = model.RenderedMarkdown,
             ["PAGE_HERO"] = pageHero,
             ["PAGE_STYLES"] = (hasHero ? _siteAssets.Styles("hero", () => Hero.Styles, prefix) : string.Empty)
-                + (dashboard is null ? string.Empty : _siteAssets.Styles("dashboard", () => Dashboard.Styles, prefix)),
+                + (dashboard is null ? string.Empty : _siteAssets.Styles("dashboard", () => Dashboard.Styles, prefix))
+                + (slides is null ? string.Empty : _siteAssets.Styles("slides", Resources.SlidesCssContent, prefix)),
             ["PAGE_BREADCRUMBS"] = breadcrumbMarkup,
             ["PAGE_TOC"] = showToc ? RenderOnThisPage(tocHeadings) : string.Empty,
             // A dashboard is a start page, not a chapter: like the contents and breadcrumbs, it has no previous and next page.
@@ -492,6 +522,7 @@ public partial class HtmlRenderer
                 + heroScripts
                 + (dashboard is null ? string.Empty : _siteAssets.Script("dashboard", () => Dashboard.Script, prefix))
                 + (hasIsometricDiagram ? _siteAssets.Script("isometric-diagram", Resources.IsometricDiagramScriptContent, prefix) : string.Empty)
+                + (slides is null ? string.Empty : _siteAssets.Script("slides", () => Resources.ScriptContent("slides"), prefix))
                 + imageZoomScript
         };
         foreach (var name in SiteAssets.TemplateScripts)
@@ -539,14 +570,19 @@ public partial class HtmlRenderer
     {
         var name = HtmlEncoder.Default.Encode(configuration.SiteName);
         var heading = HtmlEncoder.Default.Encode(pageHeading.Length > 0 ? pageHeading : configuration.SiteName);
+        var logo = RenderSiteLogo(prefix, configuration);
+        return $"<div class=\"site-header-leading\"><div class=\"site-header-icon-slot\"><button class=\"navigation-toggle panel-toggle\" id=\"navigation-toggle\" type=\"button\" aria-expanded=\"true\" aria-controls=\"site-navigation\" aria-label=\"Collapse navigation\" title=\"Collapse navigation\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"2.5\" y=\"3.5\" width=\"15\" height=\"13\" rx=\"2\"></rect><path class=\"panel-fill\" d=\"M3 4h5v12H3z\"></path><path d=\"M8 4v12\"></path></svg></button></div><a class=\"site-brand\" href=\"{HtmlEncoder.Default.Encode(prefix + "index.html")}\">{logo}<span id=\"site-brand-title\" data-site-title=\"{name}\" data-page-title=\"{heading}\">{name}</span></a></div>";
+    }
+
+    private static string RenderSiteLogo(string prefix, SiteConfiguration configuration)
+    {
         var light = ResolveAssetUrl(prefix, configuration.LogoLight);
         var dark = ResolveAssetUrl(prefix, configuration.LogoDark);
         // Both variants are in the markup so the stylesheet shows the one for the current theme before the first paint.
-        var logo = light.Length == 0 ? string.Empty :
+        return light.Length == 0 ? string.Empty :
             dark.Length == 0 || string.Equals(light, dark, StringComparison.Ordinal)
                 ? $"<span class=\"site-brand-logo-slot\"><img class=\"site-brand-logo\" src=\"{HtmlEncoder.Default.Encode(light)}\" alt=\"\"></span>"
                 : $"<span class=\"site-brand-logo-slot\"><img class=\"site-brand-logo site-brand-logo-light\" src=\"{HtmlEncoder.Default.Encode(light)}\" alt=\"\"><img class=\"site-brand-logo site-brand-logo-dark\" src=\"{HtmlEncoder.Default.Encode(dark)}\" alt=\"\"></span>";
-        return $"<div class=\"site-header-leading\"><div class=\"site-header-icon-slot\"><button class=\"navigation-toggle panel-toggle\" id=\"navigation-toggle\" type=\"button\" aria-expanded=\"true\" aria-controls=\"site-navigation\" aria-label=\"Collapse navigation\" title=\"Collapse navigation\"><svg viewBox=\"0 0 20 20\" aria-hidden=\"true\" focusable=\"false\"><rect x=\"2.5\" y=\"3.5\" width=\"15\" height=\"13\" rx=\"2\"></rect><path class=\"panel-fill\" d=\"M3 4h5v12H3z\"></path><path d=\"M8 4v12\"></path></svg></button></div><a class=\"site-brand\" href=\"{HtmlEncoder.Default.Encode(prefix + "index.html")}\">{logo}<span id=\"site-brand-title\" data-site-title=\"{name}\" data-page-title=\"{heading}\">{name}</span></a></div>";
     }
 
     private static string RenderFavicon(string prefix, SiteConfiguration configuration)
