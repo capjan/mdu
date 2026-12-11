@@ -4,6 +4,7 @@ using Markdown.Renderer;
 using Markdown.Renderer.MarkdigExtension;
 using Markdown.Renderer.Res.Model;
 using Markdown.Search;
+using Mdu.Commands;
 using Mdu.Model;
 using Mdu.Service.PageTree;
 using Mdu.Service.PageTree.Extensions;
@@ -120,7 +121,8 @@ public partial class MarkdigVisitor : BaseVisitor
             GetOutputSiblings(_pageOutputs, Path.GetDirectoryName(outputFileName)!));
         _searchIndexBuilder.AddPage(NavigationPage.GetTitle(page), GetSiteRelativeUrl(outputFileName), markdown,
             _siteTags.For(page).Select(tag => tag.Name).ToArray(),
-            CodeAnnotations.ReadFrontMatter(page.FrontMatter) ?? _siteCodeAnnotations);
+            CodeAnnotations.ReadFrontMatter(page.FrontMatter) ?? _siteCodeAnnotations,
+            slides: Slides.ReadFrontMatter(page.FrontMatter) is not null);
         return new PreparedPage(markdown, specifications);
     }
 
@@ -178,6 +180,7 @@ public partial class MarkdigVisitor : BaseVisitor
         var outputDirectory = Path.GetDirectoryName(Path.GetFullPath(outputFileName))!;
         var prepared = _preparedPages.Remove(entity, out var pending) ? pending : PreparePage(entity, outputFileName);
         var dashboard = Dashboard.ReadFrontMatter(entity.FrontMatter);
+        var slides = Slides.ReadFrontMatter(entity.FrontMatter);
         // After the search index: the titles that a tags block lists belong to the search entries of their own pages.
         var markdown = ExpandTagLists(entity, prepared.Markdown, outputDirectory, dashboard is not null);
         var specificationPages = prepared.Specifications;
@@ -189,15 +192,30 @@ public partial class MarkdigVisitor : BaseVisitor
             GetSiteRelativeSegments(Path.GetDirectoryName(Path.GetFullPath(outputFileName))!),
             ["documentation.pdf"]);
         var (pdfDownloadUrls, pdfDownloadNames) = GetPdfDownloads(markdown, entity, outputDirectory, pdfUrl);
+        var deckOutput = GetSlidePdfPath(_outPath, outputFileName);
+        var slidePdfPath = slides is { PublishPdf: true } && PdfCommand.IsPdfVisible(entity.FrontMatter) ? deckOutput : null;
+        var title = NavigationPage.RemoveIconShortcodes(entity.Title);
+        var glossary = GetGlossaryScope(entity);
+        var annotations = CodeAnnotations.ReadFrontMatter(entity.FrontMatter);
 
         var temporaryPath = outputFileName + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        var temporaryPdf = slidePdfPath is null ? null : slidePdfPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
+            if (slides is not null && temporaryPdf is not null)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(temporaryPdf)!);
+                using var pdf = new FileStream(temporaryPdf, FileMode.CreateNew, FileAccess.Write);
+                new PdfRenderer(_htmlFoundation).WriteSlidePdf(pdf,
+                    new PdfSourceSection(title, Path.GetRelativePath(_outPath, outputFileName).Replace(Path.DirectorySeparatorChar, '/'),
+                        markdown, CodeAnnotations: annotations),
+                    slides, glossary);
+            }
             using (var fs = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write))
             using (var sw = new StreamWriter(fs))
                 _htmlFoundation.WriteHtml(
                     sw,
-                    NavigationPage.RemoveIconShortcodes(entity.Title),
+                    title,
                     entity.Description,
                     nestingDeep,
                     markdown,
@@ -212,16 +230,20 @@ public partial class MarkdigVisitor : BaseVisitor
                     dashboard,
                     pdfDownloadUrls,
                     pdfDownloadNames,
-                    GetGlossaryScope(entity),
+                    glossary,
                     ImageZoom.ReadFrontMatter(entity.FrontMatter),
                     pageNavigation: PageNavigation.ReadFrontMatter(entity.FrontMatter),
                     pageTags: GetTagLinks(_siteTags.For(entity), outputDirectory),
                     tagSectionLinks: ReferenceEquals(entity, _siteTags.VocabularyPage)
                         ? GetTagLinks(_siteTags.Tags, outputDirectory)
                         : null,
-                    codeAnnotations: CodeAnnotations.ReadFrontMatter(entity.FrontMatter)).GetAwaiter().GetResult();
+                    codeAnnotations: annotations,
+                    slides: slides,
+                    slidePdfUrl: slidePdfPath is null ? null : GetRelativeUrl(outputDirectory, slidePdfPath)).GetAwaiter().GetResult();
 
+            if (temporaryPdf is not null) File.Move(temporaryPdf, slidePdfPath!, true);
             File.Move(temporaryPath, outputFileName, true);
+            if (slidePdfPath is null && File.Exists(deckOutput)) File.Delete(deckOutput);
             WriteAliasPage(entity, outputFileName);
             _openApiSpecPagePaths[entity] = WriteSpecificationPages(
                 entity,
@@ -236,6 +258,7 @@ public partial class MarkdigVisitor : BaseVisitor
         finally
         {
             if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+            if (File.Exists(temporaryPdf)) File.Delete(temporaryPdf);
         }
 
         return true;
@@ -566,6 +589,9 @@ public partial class MarkdigVisitor : BaseVisitor
 
         return Path.GetFullPath(pagePath);
     }
+
+    internal static string GetSlidePdfPath(string outputRoot, string htmlPath) =>
+        Path.Combine(outputRoot, ReservedOutput.Folder, "slides", Path.ChangeExtension(Path.GetRelativePath(outputRoot, htmlPath), ".pdf"));
 
     private string GetRenderPath(MarkdownFile page) =>
         FilePathInfo.CreateRenderFileInfo(_rootPath, _outPath, page.FileInfo, ".html", page.SiteRelativePath)

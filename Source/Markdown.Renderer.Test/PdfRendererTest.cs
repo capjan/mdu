@@ -1183,6 +1183,35 @@ public class PdfRendererTest
     }
 
     [Fact]
+    public void WritesXyChartLabelsAndLinksToPdf()
+    {
+        const string markdown = """
+            ```mermaid
+            xychart
+                title "Sprint throughput"
+                x-axis [January, February]
+                y-axis 0 --> 30
+                bar [12, 20]
+                line [14, 17]
+                click s1p1 href "https://example.com/report"
+                click s2p2 href "Details.md#target"
+            ```
+            """;
+        using var output = new MemoryStream();
+        new PdfRenderer(new HtmlRenderer()).WritePdf(output, "Charts",
+        [
+            new PdfSourceSection("Charts", "Charts.html", markdown),
+            new PdfSourceSection("Details", "Details.html", "# Target")
+        ], includeFrontMatter: false);
+        var pdf = Encoding.Latin1.GetString(output.ToArray());
+
+        Assert.Contains(Hex("Sprint throughput"), pdf);
+        Assert.Contains(Hex("February"), pdf);
+        Assert.Contains("/URI (https://example.com/report)", pdf);
+        Assert.Contains("/Dest [", pdf);
+    }
+
+    [Fact]
     public void CompositeStatePdfLinkCoversItsWholeFrameAndKeepsTheChildDestination()
     {
         var document = new System.Xml.XmlDocument();

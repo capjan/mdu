@@ -16,6 +16,7 @@ Write diagrams as text; MDU turns supported code blocks into static SVG in the r
 | [Sequence](#sequence-diagrams) | Interactions over time | `mermaid` | Mermaid, GitHub |
 | [State](#state-diagrams) | States and transitions | `mermaid` | Mermaid, GitHub |
 | [Class](#class-diagrams) | Types and relationships | `mermaid` | Mermaid, GitHub |
+| [XY chart](#xy-charts) | Trends and category comparisons | `mermaid` | Mermaid |
 | [Component](#component-diagrams) | Architecture building blocks | `plantuml` | PlantUML |
 | [Context](#context-diagrams) | A system in its environment | `context` | MDU exclusive |
 | [Isometric](#isometric-diagrams) | Platforms and data flows in phases | `isometric` | MDU exclusive |
@@ -531,6 +532,33 @@ The diagram is a grid of columns and rows: columns run to the front right and ro
 
 A node appears in the first phase that links to it, and a zone appears with its first node. Nodes without links appear in the first phase. The page opens on the last phase, so printed pages and pages without JavaScript show the complete diagram.
 
+## XY charts
+
+Use `xychart` or `xychart-beta` in a Mermaid block to plot bars, lines, or both. The chart supports vertical plots, optional titles, category labels or a numeric x-axis range, and automatic or explicit y-axis bounds.
+
+Hover over a bar or a point to see its category and exact value.
+
+~~~markdown
+```mermaid
+xychart
+    title "Sprint throughput"
+    x-axis [Jan, Feb, Mar, Apr]
+    y-axis "Tasks" 0 --> 30
+    bar [12, 20, 16, 25]
+    line [14, 17, 20, 23]
+```
+~~~
+
+```mermaid
+xychart
+    title "Sprint throughput"
+    x-axis [Jan, Feb, Mar, Apr]
+    y-axis "Tasks" 0 --> 30
+    bar [12, 20, 16, 25]
+    line [14, 17, 20, 23]
+```
+
+
 ## Clickable nodes
 
 A Mermaid `click` statement links a flowchart, state, or context node; PlantUML's `url of` statement links a component. The linked node is recognizable and can be opened from the rendered HTML. Its label uses the page's link color and is underlined on hover or keyboard focus, like links in the text. Start, end, fork, join, and choice states have no label, so the symbol itself uses the link color.
@@ -540,7 +568,10 @@ A Mermaid `click` statement links a flowchart, state, or context node; PlantUML'
 | Flowchart | `click A href "details.md"` | Links node `A` to a destination |
 | State | `click A href "details.md"` | Links a state or composite frame |
 | Context | `click A href "details.md"` | Links node `A` to a destination |
+| XY chart | `click s1p2 href "details.md"` | Links the second value of the first series |
 | Component | `url of ID is [[details.md]]` | Links element `ID` to a destination |
+
+For XY charts, `s` counts the `bar` and `line` series in source order, and `p` counts the values within the series. Both start at 1. XY chart click statements are an MDU extension.
 
 Relative `.md` destinations become `.html` in the rendered site. `mdu lint` checks destination casing and that the page exists. External URLs can also be used for node links; the optional Mermaid tooltip is ignored.
 

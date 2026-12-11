@@ -30,6 +30,60 @@ public sealed class PdfRenderer(HtmlRenderer htmlRenderer)
     public RenderSession CreateSession(string title, IReadOnlyList<PdfSourceSection> sections, bool includeFrontMatter = true) =>
         new(htmlRenderer, title, sections, includeFrontMatter);
 
+    public void WriteSlidePdf(Stream output, PdfSourceSection section, Slides slides, GlossaryScope? glossaryScope = null,
+        string? logoPath = null)
+    {
+        var markup = htmlRenderer.RenderSlidePdfFragment(section.Markdown, slides, section.CodeAnnotations, glossaryScope);
+        var document = PdfHtmlDocument.Parse(markup);
+        var slideNodes = document.SelectNodes("//div[@class='slide-viewport']/section/div[@class='deck-slide-content']")!;
+        var longestSide = Math.Max(slides.Width, slides.Height);
+        var width = 720.0 * slides.Width / longestSide;
+        var height = 720.0 * slides.Height / longestSide;
+        var logo = slides.ShowLogo ? ReadLogo(logoPath ?? htmlRenderer.GetSlidePdfLogo()) : null;
+        var pages = new List<PdfPageContent>();
+        var destinations = new Dictionary<string, PdfDestination>(StringComparer.Ordinal)
+        {
+            [section.RelativeHtmlPath] = new(0, height)
+        };
+        foreach (XmlElement slide in slideNodes)
+        {
+            var layout = new PdfLayout(htmlRenderer, string.Empty, pageHeight: 100_000);
+            layout.RenderSlide(section.RelativeHtmlPath, slide);
+            var index = pages.Count;
+            var page = layout.FitSlide(width, height);
+            pages.Add(page);
+            if (logo is not null)
+            {
+                var (_, _, logoWidth, logoHeight) = PdfSvgRenderer.Measure(logo);
+                var scale = Math.Min(width * .06 / logoWidth, height * .07 / logoHeight);
+                PdfSvgRenderer.Draw(logo, page.Content, width * .925 - logoWidth * scale, height * .96 - logoHeight * scale,
+                    logoWidth * scale, logoHeight * scale, height);
+            }
+            destinations[$"{section.RelativeHtmlPath}#/{index + 1}"] = new PdfDestination(index, height);
+            foreach (var anchor in layout.Complete().Destinations.Keys)
+                destinations.TryAdd(anchor, new PdfDestination(index, height));
+        }
+
+        if (pages.Count == 0) throw new InvalidOperationException("The deck contains no slides to export.");
+        PdfFileWriter.Write(output, PdfEncoding.PrintableEmojiText(section.Title), pages, destinations);
+    }
+
+    private static XmlElement? ReadLogo(string? path)
+    {
+        if (path is null) return null;
+        try
+        {
+            using var reader = XmlReader.Create(path, new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore });
+            var document = new XmlDocument { XmlResolver = null };
+            document.Load(reader);
+            return document.DocumentElement is { LocalName: "svg" } svg ? svg : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or XmlException)
+        {
+            return null;
+        }
+    }
+
     public sealed class RenderSession
     {
         private readonly HtmlRenderer _renderer;
@@ -106,6 +160,7 @@ internal sealed class PdfLayout
     // Keep 17px HTML body text at the same physical size as 10.5pt PDF body text.
     private const double SvgCssPixelsToPdfPoints = 10.5 / 17.0;
     private const int ShortCodeLineLimit = 8;
+    private readonly double _pageHeight;
     private readonly HtmlRenderer _htmlRenderer;
     private readonly string _documentTitle;
     private readonly List<PdfPageContent> _pages = [];
@@ -114,8 +169,9 @@ internal sealed class PdfLayout
     private double _y;
     private string _sectionPath = string.Empty;
 
-    public PdfLayout(HtmlRenderer htmlRenderer, string documentTitle)
+    public PdfLayout(HtmlRenderer htmlRenderer, string documentTitle, double pageHeight = PageHeight)
     {
+        _pageHeight = pageHeight;
         _htmlRenderer = htmlRenderer;
         _documentTitle = documentTitle;
         _page = NewPage();
@@ -127,6 +183,32 @@ internal sealed class PdfLayout
         return new PdfLayoutResult(_pages, _destinations);
     }
 
+    public void RenderSlide(string sectionPath, XmlElement slide)
+    {
+        _sectionPath = sectionPath;
+        RenderBlocks(slide.ChildNodes.Cast<XmlNode>(), 0);
+    }
+
+    public PdfPageContent FitSlide(double width, double height)
+    {
+        if (_pages.Count != 1) throw new InvalidOperationException("A slide is too large to export as a single PDF page.");
+        var scale = Math.Min(width / PageWidth, height / (_y + Bottom));
+        var x = (width - PageWidth * scale) / 2;
+        var y = height - _pageHeight * scale;
+        var page = new PdfPageContent(width, height);
+        var scaleValue = scale.ToString("0.##########", CultureInfo.InvariantCulture);
+        page.Content.Append($"q {scaleValue} 0 0 {scaleValue} {F(x)} {F(y)} cm\n").Append(_page.Content).Append("Q\n");
+        foreach (var link in _page.Links)
+            page.Links.Add(link with
+            {
+                Left = x + link.Left * scale,
+                Right = x + link.Right * scale,
+                Bottom = y + link.Bottom * scale,
+                Top = y + link.Top * scale
+            });
+        return page;
+    }
+
     internal static void AddFooters(IReadOnlyList<PdfPageContent> pages)
     {
         for (var index = 0; index < pages.Count; index++)
@@ -134,7 +216,7 @@ internal sealed class PdfLayout
             var page = pages[index];
             var label = $"{index + 1} / {pages.Count}";
             page.Content.Append(ColorCommand(PdfColor.Secondary, fill: true)).Append("BT /F1 8 Tf 1 0 0 1 ")
-                .Append(F(PageWidth - Right - TextWidth(label, 8, PdfFont.Helvetica))).Append(' ').Append(F(20)).Append(" Tm <")
+                .Append(F(page.Width - Right - TextWidth(label, 8, PdfFont.Helvetica))).Append(' ').Append(F(20)).Append(" Tm <")
                 .Append(PdfEncoding.Hex(label)).Append("> Tj ET\n");
         }
     }
@@ -164,7 +246,7 @@ internal sealed class PdfLayout
             }
         }
 
-        _destinations[_sectionPath] = new PdfDestination(_pages.Count - 1, PageHeight - _y);
+        _destinations[_sectionPath] = new PdfDestination(_pages.Count - 1, _pageHeight - _y);
         if (string.IsNullOrWhiteSpace(section.Tags))
         {
             RenderBlocks(blocks, 0);
@@ -617,7 +699,7 @@ internal sealed class PdfLayout
     {
         var (columnWidths, rows) = PrepareTable(table, indent);
         if (rows.Length == 0) return;
-        var contentHeight = PageHeight - Top - Bottom;
+        var contentHeight = _pageHeight - Top - Bottom;
         var headers = rows.TakeWhile(row => row.Cells.Any(cell => cell.Header)).ToArray();
         var headerHeight = headers.Sum(row => row.Height);
         var repeatHeaders = headerHeight + 30 < contentHeight;
@@ -629,7 +711,7 @@ internal sealed class PdfLayout
             while (line < row.LineCount)
             {
                 var remainingHeight = (row.LineCount - line) * 10.5 + 8;
-                var availableHeight = PageHeight - Bottom - _y;
+                var availableHeight = _pageHeight - Bottom - _y;
                 var repeatingHeight = repeatHeaders && !headers.Contains(row) ? headerHeight : 0;
                 // Large rows use the remaining space instead of leaving half a page empty.
                 if (remainingHeight + 1 > availableHeight &&
@@ -637,7 +719,7 @@ internal sealed class PdfLayout
                      availableHeight < 30))
                     ContinueTable(row);
 
-                var capacity = Math.Max(1, (int)Math.Floor((PageHeight - Bottom - _y - 9) / 10.5));
+                var capacity = Math.Max(1, (int)Math.Floor((_pageHeight - Bottom - _y - 9) / 10.5));
                 var count = Math.Min(capacity, row.LineCount - line);
                 if (row.LineCount - line - count == 1 && count > 2) count--;
                 DrawRow(row, line, count);
@@ -709,12 +791,12 @@ internal sealed class PdfLayout
         public double Height => LineCount * 10.5 + 8;
     }
 
-    private static double TableStartHeight(WrappedTableRow[] rows)
+    private double TableStartHeight(WrappedTableRow[] rows)
     {
         var headers = rows.TakeWhile(row => row.Cells.Any(cell => cell.Header)).ToArray();
         var headerHeight = headers.Sum(row => row.Height);
         var firstHeight = rows.Skip(headers.Length).FirstOrDefault()?.Height ?? 0;
-        var contentHeight = PageHeight - Top - Bottom;
+        var contentHeight = _pageHeight - Top - Bottom;
         if (firstHeight > contentHeight / 2 || headerHeight + firstHeight + 1 > contentHeight)
             firstHeight = Math.Min(firstHeight, 29);
         return headerHeight + firstHeight + 1;
@@ -882,7 +964,7 @@ internal sealed class PdfLayout
         var height = size.Height * scale;
         EnsureRoom(height + 10);
         PdfSvgRenderer.Draw(svg, _page.Content, Left + indent + Math.Max(0, (maxWidth - width) / 2), _y,
-            width, height, PageHeight, AddSvgLink);
+            width, height, _pageHeight, AddSvgLink);
         _y += height + 8;
     }
 
@@ -969,7 +1051,7 @@ internal sealed class PdfLayout
         var line = 0;
         while (line < lines.Length)
         {
-            var capacity = (int)Math.Floor((PageHeight - Bottom - _y + 0.001) / lineHeight);
+            var capacity = (int)Math.Floor((_pageHeight - Bottom - _y + 0.001) / lineHeight);
             if (capacity < Math.Min(2, lines.Length - line))
             {
                 StartPage();
@@ -1020,7 +1102,7 @@ internal sealed class PdfLayout
         if (style.Strike) DrawLine(x, baseline - size * 0.3, x + width, baseline - size * 0.3, style.Color, 0.45);
         if (style.Link is { Length: > 0 } link)
         {
-            var pdfLink = CreateLink(link, x, PageHeight - (top + lineHeight), x + width, PageHeight - top);
+            var pdfLink = CreateLink(link, x, _pageHeight - (top + lineHeight), x + width, _pageHeight - top);
             if (pdfLink is not null) _page.Links.Add(pdfLink);
         }
         return width;
@@ -1030,7 +1112,7 @@ internal sealed class PdfLayout
     {
         var iconWidth = iconHeight * dimensions.Width / Math.Max(1, dimensions.Height);
         PdfSvgRenderer.Draw(svg, _page.Content, x, top + (lineHeight - iconHeight) / 2,
-            iconWidth, iconHeight, PageHeight, AddSvgLink);
+            iconWidth, iconHeight, _pageHeight, AddSvgLink);
         return iconWidth + 2;
     }
 
@@ -1040,7 +1122,7 @@ internal sealed class PdfLayout
         Regex.Split(text, "(\\s+)").Where(token => token.Length > 0);
 
     private void MarkAnchor(string id, double? top = null) =>
-        _destinations[$"{_sectionPath}#{id}"] = new PdfDestination(_pages.Count - 1, PageHeight - (top ?? _y));
+        _destinations[$"{_sectionPath}#{id}"] = new PdfDestination(_pages.Count - 1, _pageHeight - (top ?? _y));
 
     private PdfLink? CreateLink(string href, double left, double bottom, double right, double top)
     {
@@ -1063,7 +1145,7 @@ internal sealed class PdfLayout
 
     private void EnsureRoom(double height)
     {
-        if (_y <= Top || _y + height <= PageHeight - Bottom) return;
+        if (_y <= Top || _y + height <= _pageHeight - Bottom) return;
         StartPage();
     }
 
@@ -1075,16 +1157,16 @@ internal sealed class PdfLayout
 
     private PdfPageContent NewPage()
     {
-        var page = new PdfPageContent(PageWidth, PageHeight);
+        var page = new PdfPageContent(PageWidth, _pageHeight);
         if (_documentTitle.Length > 0)
         {
             var header = WrapText(_documentTitle, 8, PageWidth - Left - Right, PdfFont.HelveticaBold).FirstOrDefault() ?? string.Empty;
             page.Content.Append(ColorCommand(PdfColor.Secondary, fill: true)).Append("BT /F2 8 Tf 1 0 0 1 ")
-                .Append(F(Left)).Append(' ').Append(F(PageHeight - 27)).Append(" Tm <")
+                .Append(F(Left)).Append(' ').Append(F(_pageHeight - 27)).Append(" Tm <")
                 .Append(PdfEncoding.Hex(header)).Append("> Tj ET\n")
                 .Append(ColorCommand(PdfColor.LightBorder, fill: false)).Append("0.5 w ")
-                .Append(F(Left)).Append(' ').Append(F(PageHeight - 36)).Append(" m ")
-                .Append(F(PageWidth - Right)).Append(' ').Append(F(PageHeight - 36)).Append(" l S\n");
+                .Append(F(Left)).Append(' ').Append(F(_pageHeight - 36)).Append(" m ")
+                .Append(F(PageWidth - Right)).Append(' ').Append(F(_pageHeight - 36)).Append(" l S\n");
         }
         _pages.Add(page);
         return page;
@@ -1092,7 +1174,7 @@ internal sealed class PdfLayout
 
     private void DrawText(string text, double x, double baselineTop, double size, PdfFont font, PdfColor color)
     {
-        var y = PageHeight - baselineTop;
+        var y = _pageHeight - baselineTop;
         _page.Content.Append(ColorCommand(color, fill: true)).Append("BT /").Append(PdfFileWriter.FontResource(font))
             .Append(' ').Append(F(size)).Append(" Tf 1 0 0 1 ").Append(F(x)).Append(' ').Append(F(y))
             .Append(" Tm <").Append(PdfEncoding.Hex(text)).Append("> Tj ET\n");
@@ -1102,7 +1184,7 @@ internal sealed class PdfLayout
     private void FillCircle(double centerX, double centerTop, double radius, PdfColor color)
     {
         var cx = centerX;
-        var cy = PageHeight - centerTop;
+        var cy = _pageHeight - centerTop;
         var k = radius * 0.5523;
         _page.Content.Append(ColorCommand(color, fill: true))
             .Append(F(cx + radius)).Append(' ').Append(F(cy)).Append(" m ")
@@ -1147,12 +1229,12 @@ internal sealed class PdfLayout
 
     private void FillRect(double x, double top, double width, double height, PdfColor color) =>
         _page.Content.Append(ColorCommand(color, fill: true)).Append(F(x)).Append(' ')
-            .Append(F(PageHeight - top - height)).Append(' ').Append(F(width)).Append(' ').Append(F(height)).Append(" re f\n");
+            .Append(F(_pageHeight - top - height)).Append(' ').Append(F(width)).Append(' ').Append(F(height)).Append(" re f\n");
 
     private void DrawLine(double x1, double top1, double x2, double top2, PdfColor color, double width) =>
         _page.Content.Append(ColorCommand(color, fill: false)).Append(F(width)).Append(" w ")
-            .Append(F(x1)).Append(' ').Append(F(PageHeight - top1)).Append(" m ")
-            .Append(F(x2)).Append(' ').Append(F(PageHeight - top2)).Append(" l S\n");
+            .Append(F(x1)).Append(' ').Append(F(_pageHeight - top1)).Append(" m ")
+            .Append(F(x2)).Append(' ').Append(F(_pageHeight - top2)).Append(" l S\n");
 
     private void DrawAccentAcrossPages(int startPage, double startTop, double x, PdfColor color, double width)
     {
@@ -1160,12 +1242,12 @@ internal sealed class PdfLayout
         for (var pageIndex = startPage; pageIndex <= lastPage; pageIndex++)
         {
             var top = pageIndex == startPage ? startTop : Top;
-            var bottom = pageIndex == lastPage ? _y - 2 : PageHeight - Bottom;
+            var bottom = pageIndex == lastPage ? _y - 2 : _pageHeight - Bottom;
             if (bottom <= top) continue;
             var page = _pages[pageIndex];
             page.Content.Append(ColorCommand(color, fill: false)).Append(F(width)).Append(" w ")
-                .Append(F(x)).Append(' ').Append(F(PageHeight - top)).Append(" m ")
-                .Append(F(x)).Append(' ').Append(F(PageHeight - bottom)).Append(" l S\n");
+                .Append(F(x)).Append(' ').Append(F(_pageHeight - top)).Append(" m ")
+                .Append(F(x)).Append(' ').Append(F(_pageHeight - bottom)).Append(" l S\n");
         }
     }
 

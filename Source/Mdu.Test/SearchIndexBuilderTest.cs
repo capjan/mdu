@@ -6,6 +6,30 @@ namespace Mdu.Test;
 
 public class SearchIndexBuilderTest
 {
+    [Fact]
+    public void SlideSearchKeepsAudienceHeadingIdsAndSkipsNotes()
+    {
+        var entries = BuildIndex("""
+            # Guide
+
+            > [!SPEAKER]
+            > ## Duplicate
+            >
+            > PrivateClaim[^secret].
+
+            [^secret]: PrivateFootnote
+
+            ---
+
+            ## Duplicate
+
+            PublicClaim.
+            """, slides: true);
+
+        Assert.Contains(entries, entry => entry.GetProperty("url").GetString() == "guide.html#duplicate-1");
+        Assert.DoesNotContain(entries, entry => entry.GetRawText().Contains("Private", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("mermaid", "flowchart LR\nSource([Markdown]) --> HTML")]
     [InlineData("plantuml", "@startuml\ncomponent Renderer\n@enduml")]
@@ -733,13 +757,13 @@ public class SearchIndexBuilderTest
         Assert.Contains(entries, entry => entry.GetProperty("code").GetString() == "x = 1");
     }
 
-    private static JsonElement[] BuildIndex(string markdown)
+    private static JsonElement[] BuildIndex(string markdown, bool slides = false)
     {
         var outputPath = Path.Combine(Path.GetTempPath(), $"mdu-search-test-{Guid.NewGuid():N}");
         try
         {
             var builder = new SearchIndexBuilder();
-            builder.AddPage("Guide", "guide.html", markdown);
+            builder.AddPage("Guide", "guide.html", markdown, slides: slides);
             builder.WriteIndex(outputPath);
             using var index = JsonDocument.Parse(File.ReadAllText(Path.Combine(outputPath, "search-index.json")));
             return index.RootElement.EnumerateArray().Select(entry => entry.Clone()).ToArray();

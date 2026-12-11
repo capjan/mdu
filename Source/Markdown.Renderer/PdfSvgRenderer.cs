@@ -65,7 +65,7 @@ internal static class PdfSvgRenderer
             // The PDF is always light, so the dark icon variants that the stylesheet hides in light mode are skipped.
             if (ClassContains(classes, "icon-dark") || ClassContains(classes, "iso-icon-dark")) continue;
             // Particles only exist to be animated along their edge and have no static position, so they are skipped.
-            if (ClassContains(classes, "iso-particle")) continue;
+            if (ClassContains(classes, "iso-particle") || ClassContains(classes, "diagram-xy-hit")) continue;
             var name = element.LocalName.ToLowerInvariant();
             // Symbols are templates that only use elements draw.
             if (name is "defs" or "clippath" or "symbol") continue;
@@ -400,6 +400,9 @@ internal static class PdfSvgRenderer
     };
 
     private static string? ClassFill(string classes) =>
+        ClassContains(classes, "diagram-xy-line") ? "none" :
+        ClassContains(classes, "diagram-xy-link") && ClassContains(classes, "diagram-xy-point") ? "#ffffff" :
+        ClassContains(classes, "diagram-xy-bar") || ClassContains(classes, "diagram-xy-point") ? XyColor(classes) :
         ClassContains(classes, "diagram-node-diamond") || ClassContains(classes, "diagram-context-center") ? "#eef5fd" :
         ClassContains(classes, "diagram-node-shape") || ClassContains(classes, "diagram-sequence-activation") ||
         ClassContains(classes, "diagram-sequence-frame-tab") || ClassContains(classes, "diagram-actor-head") ? "#f5f5f7" :
@@ -415,6 +418,9 @@ internal static class PdfSvgRenderer
         ClassContains(classes, "diagram-container-shape") || ClassContains(classes, "diagram-container-tab") ? "#fafafa" : null;
 
     private static string? ClassStroke(string classes) =>
+        ClassContains(classes, "diagram-xy-line") ? XyColor(classes) :
+        ClassContains(classes, "diagram-xy-link") && ClassContains(classes, "diagram-xy-point") ? XyColor(classes) :
+        ClassContains(classes, "diagram-xy-grid") ? "#d5d7dc" :
         ClassContains(classes, "diagram-node-diamond") || ClassContains(classes, "diagram-context-center") ? "#8ab6e6" :
         ClassContains(classes, "diagram-node-shape") || ClassContains(classes, "diagram-sequence-lifeline") ||
         ClassContains(classes, "diagram-sequence-activation") || ClassContains(classes, "diagram-sequence-frame") ||
@@ -426,11 +432,19 @@ internal static class PdfSvgRenderer
         ClassContains(classes, "diagram-actor-head") || ClassContains(classes, "diagram-actor-body") ? "#8e8e93" : null;
 
     private static string? ClassText(string classes) =>
+        ClassContains(classes, "diagram-xy-label") ? "#50545c" :
         ClassContains(classes, "diagram-edge-label-text") || ClassContains(classes, "diagram-sequence-frame-label") ? "#6e6e73" :
         ClassContains(classes, "diagram-sequence-number") ? "#ffffff" :
         "#1d1d1f";
 
+    private static string XyColor(string classes) =>
+        ClassContains(classes, "diagram-xy-series-1") ? "#a54b13" :
+        ClassContains(classes, "diagram-xy-series-2") ? "#267455" :
+        ClassContains(classes, "diagram-xy-series-3") ? "#8051a8" : "#0066cc";
+
     private static double ClassStrokeWidth(string classes, double fallback) =>
+        ClassContains(classes, "diagram-xy-line") ? 3 :
+        ClassContains(classes, "diagram-xy-link") && ClassContains(classes, "diagram-xy-point") ? 2 :
         ClassContains(classes, "diagram-edge-thick") ? 3 : ClassContains(classes, "diagram-edge") ? 1.5 : fallback;
 
     private static bool ClassContains(string classes, string name) =>

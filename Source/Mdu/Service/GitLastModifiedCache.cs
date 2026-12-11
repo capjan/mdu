@@ -21,10 +21,9 @@ public sealed class GitLastModifiedCache
     private static string? Signature(string rootPath)
     {
         // History/path/configuration overrides retain Git's interpretation; pager and prompt settings do not affect dates.
-        if (Environment.GetEnvironmentVariables().Cast<DictionaryEntry>()
+        if (HasHistoryConfigOverride() || Environment.GetEnvironmentVariables().Cast<DictionaryEntry>()
             .Any(entry => entry.Key.ToString() is { } name &&
-                (name.StartsWith("GIT_CONFIG", StringComparison.Ordinal) || name is
-                    "GIT_DIR" or "GIT_WORK_TREE" or "GIT_COMMON_DIR" or "GIT_NAMESPACE" or
+                (name is "GIT_DIR" or "GIT_WORK_TREE" or "GIT_COMMON_DIR" or "GIT_NAMESPACE" or
                     "GIT_OBJECT_DIRECTORY" or "GIT_ALTERNATE_OBJECT_DIRECTORIES" or "GIT_REPLACE_REF_BASE" or
                     "GIT_NO_REPLACE_OBJECTS" or "GIT_SHALLOW_FILE" or "GIT_GRAFT_FILE" or
                     "GIT_CEILING_DIRECTORIES" or "GIT_DISCOVERY_ACROSS_FILESYSTEM" or
@@ -79,6 +78,27 @@ public sealed class GitLastModifiedCache
         {
             return null;
         }
+    }
+
+    private static bool HasHistoryConfigOverride()
+    {
+        if (Environment.GetEnvironmentVariable("GIT_CONFIG_PARAMETERS") is not null ||
+            Environment.GetEnvironmentVariable("GIT_CONFIG_GLOBAL") is not null ||
+            Environment.GetEnvironmentVariable("GIT_CONFIG_SYSTEM") is not null ||
+            Environment.GetEnvironmentVariable("GIT_CONFIG_NOSYSTEM") is not null ||
+            Environment.GetEnvironmentVariable("GIT_CONFIG") is not null) return true;
+        var value = Environment.GetEnvironmentVariable("GIT_CONFIG_COUNT");
+        if (value is null) return false;
+        if (!int.TryParse(value, out var count) || count < 0 || count > 1000) return true;
+        for (var index = 0; index < count; index++)
+        {
+            // Credential and HTTP transport settings do not change local commit history or path matching.
+            var name = Environment.GetEnvironmentVariable($"GIT_CONFIG_KEY_{index}");
+            if (name is null ||
+                (!name.StartsWith("credential.", StringComparison.OrdinalIgnoreCase) &&
+                 !name.StartsWith("http.", StringComparison.OrdinalIgnoreCase))) return true;
+        }
+        return false;
     }
 
     private static string? Metadata(string path)

@@ -157,7 +157,8 @@ public class LinterVisitor: IVisitor<MarkdownFile>
         var tabs = new Dictionary<string, MarkdownFile>(StringComparer.OrdinalIgnoreCase);
         foreach (var page in NavigationPage.OrderPages(MountedPages(roots).Where(page =>
                      page.NavigationVisible && page.NavigationPlacement == NavigationPlacement.Top &&
-                     NavigationPage.IsTopLevel(page, _rootPath))))
+                     NavigationPage.IsTopLevel(page, _rootPath)))
+                     .ThenBy(GetNavigationEntryPath, StringComparer.Ordinal))
         {
             var title = NavigationPage.GetTitle(page);
             if (!tabs.TryAdd(title, page) && !ReferenceEquals(GetVisibleParent(tabs[title]), GetVisibleParent(page)))
@@ -357,7 +358,7 @@ public class LinterVisitor: IVisitor<MarkdownFile>
         var markdown = page.ReadMarkdown();
         if (!string.IsNullOrEmpty(page.FrontMatter) && markdown.StartsWith(page.FrontMatter, StringComparison.Ordinal))
             markdown = markdown[page.FrontMatter.Length..].TrimStart('\r', '\n');
-        return _pageAnchors.Read(filePath, markdown, page.SourceRootPath);
+        return _pageAnchors.Read(filePath, markdown, page.SourceRootPath, page.FrontMatter);
     }
 
     private MarkdownFile? FindPage(string filePath) =>

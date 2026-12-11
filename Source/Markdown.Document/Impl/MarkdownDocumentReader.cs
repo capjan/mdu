@@ -17,7 +17,7 @@ public class MarkdownDocumentReader : IMarkdownDocumentReader
     private static readonly MarkdownPipeline HeadingAttributesPipeline =
         new MarkdownPipelineBuilder().UseGenericAttributes().UsePreciseSourceLocation().Build();
     private static readonly Regex MermaidLinkedDiagramHeaderRegex = new(
-        @"^(?:(?:flowchart|graph)(?:[ \t]+(?:TB|TD|BT|LR|RL))?[ \t]*(?:;.*)?|stateDiagram(?:-v2)?[ \t]*;?)[ \t]*(?:%%.*)?$",
+        @"^(?:(?:flowchart|graph)(?:[ \t]+(?:TB|TD|BT|LR|RL))?[ \t]*(?:;.*)?|stateDiagram(?:-v2)?[ \t]*;?|xychart(?:-beta)?(?:[ \t]+vertical)?)[ \t]*(?:%%.*)?$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
     private static readonly Regex MermaidNodeLinkRegex = new(
         "^click[ \\t]+(?<id>[\\p{L}\\p{N}_-]+)[ \\t]+(?:href[ \\t]+)?(?:\"(?<doubleUrl>[^\"]*)\"|'(?<singleUrl>[^']*)'|(?<bareUrl>[^ \\t]+?))(?:[ \\t]+\"[^\"]*\")?[ \\t]*;?[ \\t]*(?:%%.*)?$",

@@ -3,6 +3,7 @@ using System.Globalization;
 using StaticCode.Diagrams.Flowchart;
 using StaticCode.Diagrams.Sequence;
 using StaticCode.Diagrams.State;
+using StaticCode.Diagrams.XyChart;
 
 namespace StaticCode.Diagrams;
 
@@ -22,6 +23,7 @@ public static class MermaidRenderer
         if (FlowchartParser.CanParse(source)) return FlowchartSvgWriter.Write(FlowchartParser.Parse(source));
         if (StateParser.CanParse(source)) return StateSvgWriter.Write(StateParser.Parse(source), $"state-{DiagramRenderer.StableHash(source.TrimStart('\n')):x8}-{instance.ToString(CultureInfo.InvariantCulture)}");
         if (SequenceParser.CanParse(source)) return SequenceSvgWriter.Write(SequenceParser.Parse(source));
+        if (XyChartRenderer.CanRender(source)) return XyChartRenderer.Render(source);
         throw new DiagramSyntaxException("Unsupported Mermaid diagram syntax.", 1);
     }
 

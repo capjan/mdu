@@ -17,9 +17,9 @@
     };
     // Places a fixed preview above or below its anchor within the content column.
     // Returns false when the anchor is scrolled out of view.
-    const positionFloating = (preview, anchor, { maxWidth, gap, centered = false }) => {
+    const positionFloating = (preview, anchor, { maxWidth, gap, centered = false, boundary = content }) => {
         const referenceBounds = anchor.getBoundingClientRect();
-        const contentBounds = content.getBoundingClientRect();
+        const contentBounds = boundary.getBoundingClientRect();
         const viewportWidth = document.documentElement.clientWidth;
         const viewportHeight = document.documentElement.clientHeight;
         if (referenceBounds.bottom <= 0 || referenceBounds.top >= viewportHeight
@@ -67,11 +67,15 @@
     document.body.append(tooltip);
     let tooltipAnchor;
     let tooltipFrame;
+    const positionTooltip = () => positionFloating(tooltip, tooltipAnchor, {
+        maxWidth: 280, gap: 8, centered: true,
+        boundary: tooltip.parentElement === document.body ? content : tooltip.parentElement
+    });
     const scheduleTooltipPosition = () => {
         if (tooltipFrame !== undefined) return;
         tooltipFrame = window.requestAnimationFrame(() => {
             tooltipFrame = undefined;
-            if (tooltipAnchor && !positionFloating(tooltip, tooltipAnchor, { maxWidth: 280, gap: 8, centered: true })) hideTooltip();
+            if (tooltipAnchor && !positionTooltip()) hideTooltip();
         });
     };
     // A short hint belongs to the pointer position, so scrolling or typing dismisses it.
@@ -85,6 +89,7 @@
         }
         tooltip.classList.remove("is-visible");
         resetFloating(tooltip);
+        if (tooltip.parentElement !== document.body) document.body.append(tooltip);
         window.removeEventListener("resize", scheduleTooltipPosition);
         window.removeEventListener("scroll", hideTooltip, true);
     };
@@ -92,10 +97,12 @@
         if (tooltipAnchor === anchor) return;
         hideTooltip();
         tooltipAnchor = anchor;
+        const surface = anchor.closest("dialog:modal, :fullscreen") ?? document.body;
+        if (tooltip.parentElement !== surface) surface.append(tooltip);
         tooltip.textContent = anchor.dataset.tooltip;
         anchor.setAttribute("aria-describedby", tooltip.id);
         tooltip.classList.add("is-visible");
-        if (!positionFloating(tooltip, anchor, { maxWidth: 280, gap: 8, centered: true })) {
+        if (!positionTooltip()) {
             hideTooltip();
             return;
         }

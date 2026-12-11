@@ -60,11 +60,12 @@ public sealed class SearchIndexBuilder
     /// <param name="markdown">The page without front matter.</param>
     /// <param name="tags">The tag names of the page.</param>
     /// <param name="codeAnnotations">Whether the page's code blocks show annotations: its front matter, or else the site's setting.</param>
-    public void AddPage(string title, string url, string markdown, IReadOnlyList<string>? tags = null, bool codeAnnotations = true)
+    public void AddPage(string title, string url, string markdown, IReadOnlyList<string>? tags = null, bool codeAnnotations = true,
+        bool slides = false)
     {
         _entries.RemoveAll(entry => entry.PageUrl.Equals(url, StringComparison.Ordinal));
         var firstEntry = _entries.Count;
-        AddPageEntries(title, url, markdown, codeAnnotations);
+        AddPageEntries(title, url, markdown, codeAnnotations, slides);
         if (tags is not { Count: > 0 }) return;
         var pageTags = tags.ToArray();
         for (var index = firstEntry; index < _entries.Count; index++)
@@ -82,10 +83,11 @@ public sealed class SearchIndexBuilder
         });
     }
 
-    private void AddPageEntries(string title, string url, string markdown, bool codeAnnotations)
+    private void AddPageEntries(string title, string url, string markdown, bool codeAnnotations, bool slides)
     {
         var firstEntry = _entries.Count;
         var document = Markdig.Markdown.Parse(markdown, _pipeline);
+        if (slides) Slides.RemoveNotes(document);
         // Headings in annotations have no anchor on the page, so they start no search section.
         Markdown.Renderer.CodeAnnotations.ClearHeadingIds(document, codeAnnotations);
         var parts = document.Descendants().All(IsSupportedNode)
