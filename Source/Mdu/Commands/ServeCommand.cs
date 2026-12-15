@@ -762,10 +762,11 @@ public sealed class ServeCommand
 
         if (changedPages.Length > 0)
         {
-            SiteGraph.Write(_renderer, _pages.Values.Select(page => (page,
-                MarkdownLinks.GetRelativeUrl(_outputPath, GetPageOutputPath(page)))), _siteTags);
-            foreach (var page in _pages.Values.Where(page => page.HasGraph))
-                affectedPageUrls.Add(PreviewServer.ToUrlPath(_outputPath, GetPageOutputPath(page)));
+            // Pages with a graph reload only when its data changed, not on every edit.
+            if (SiteGraph.Write(_renderer, _pages.Values.Select(page => (page,
+                    MarkdownLinks.GetRelativeUrl(_outputPath, GetPageOutputPath(page)))), _siteTags))
+                foreach (var page in _pages.Values.Where(page => page.HasGraph == true))
+                    affectedPageUrls.Add(PreviewServer.ToUrlPath(_outputPath, GetPageOutputPath(page)));
             _searchIndexBuilder.WriteIndex(_outputPath);
             SchedulePdfs(reuseUnchanged: true);
         }

@@ -52,8 +52,12 @@
         };
         function show() {
             const query = input.value.trim().toLowerCase();
-            shown = items.filter(item => !query ||
-                (item.label + " " + (item.hint ?? "")).toLowerCase().includes(query)).slice(0, 300);
+            const matches = items.filter(item => !query ||
+                (item.label + " " + (item.hint ?? "")).toLowerCase().includes(query));
+            // Long lists stop at a few hundred entries; the chosen one always stays in.
+            shown = matches.slice(0, 300);
+            const chosen = matches.find(item => item.value === value);
+            if (chosen && !shown.includes(chosen)) shown.unshift(chosen);
             active = query ? 0 : Math.max(0, shown.findIndex(item => item.value === value));
             list.replaceChildren(...shown.map((item, i) => {
                 const option = document.createElement("li");
@@ -70,11 +74,11 @@
                 option.onclick = () => choose(item);
                 return option;
             }));
-            if (!shown.length) {
-                const empty = document.createElement("li");
-                empty.className = "graph-picker-empty";
-                empty.textContent = "No matches";
-                list.append(empty);
+            if (!shown.length || matches.length > shown.length) {
+                const note = document.createElement("li");
+                note.className = "graph-picker-empty";
+                note.textContent = shown.length ? `${matches.length - shown.length} more · type to narrow the list` : "No matches";
+                list.append(note);
             }
             mark();
         }
@@ -342,9 +346,8 @@
             dialog.requestFullscreen?.().catch(() => {});
             updateExpand();
         };
-        document.addEventListener("fullscreenchange", () => {
-            if (!document.fullscreenElement && dialog.open) dialog.close();
-        });
+        // Escape always ends the browser's fullscreen first, also when it only meant to
+        // close a menu. The modal then stays open and still fills the window.
         dialog.onclose = () => {
             if (document.fullscreenElement === dialog) document.exitFullscreen().catch(() => {});
             spacer.replaceWith(host);
@@ -379,6 +382,7 @@
 
         const origin = current;
         const history = [];
+        const layouts = new Map();
         const reduced = matchMedia("(prefers-reduced-motion: reduce)");
         let snapshot, finish = () => {};
 
@@ -390,7 +394,7 @@
         menu.setAttribute("role", "dialog");
         menu.hidden = true;
         svg.parentNode.append(menu);
-        let shown = 0, pressedAt = 0;
+        let shown = 0, menuPage = null, longPressed = false;
         function outsideMenu(e) { if (!menu.contains(e.target)) closeMenu(false); }
         function closeMenu(refocus) {
             if (menu.hidden) return;
@@ -412,6 +416,7 @@
         }
         function openMenu(page, clientX, clientY) {
             finish();
+            menuPage = page;
             menu.setAttribute("aria-label", page.title);
             const head = document.createElement("div");
             head.className = "graph-menu-head";
@@ -571,8 +576,13 @@
                     });
                 }
             }
+            // The layout depends only on which pages show and how, not on the selected
+            // page, so moving between pages reuses it instead of simulating again.
+            const layoutKey = [spatial, nearby, origin.url, ...nodes.map(p => p.url)].join("\n");
+            const cached = layouts.get(layoutKey);
+            if (cached) nodes.forEach((p, i) => [p.x, p.y, p.z] = cached[i]);
             const gravity = grouped ? .09 : .028;
-            for (let step = 0; step < 90; step++) {
+            for (let step = 0; step < (cached ? 0 : 90); step++) {
                 for (const p of nodes) {
                     p.dx = (p.anchorX - p.x) * gravity;
                     p.dy = (p.anchorY - p.y) * gravity;
@@ -596,6 +606,10 @@
                     p.y += p.dy * speed;
                     p.z += p.dz * speed;
                 }
+            }
+            if (!cached) {
+                layouts.set(layoutKey, nodes.map(p => [p.x, p.y, p.z]));
+                if (layouts.size > 8) layouts.delete(layouts.keys().next().value);
             }
             layer.replaceChildren();
             const regions = [];
@@ -633,7 +647,6 @@
                 p.core = element("circle", group, {class:"graph-core"});
                 p.label = element("text", group, {y:26, "text-anchor":"middle"});
                 p.label.textContent = p.title;
-                p.halfWidth = p.label.getComputedTextLength()/2 + 5;
                 // Hovering lights up a page's links and names the pages at their ends.
                 group.onpointerenter = () => {
                     if (drag?.id != null) return;
@@ -646,10 +659,18 @@
                 };
                 group.oncontextmenu = e => {
                     e.preventDefault();
+                    // Some touch browsers report a long press themselves; open the menu once.
+                    if (drag?.press) {
+                        clearTimeout(drag.press);
+                        drag = null;
+                        longPressed = true;
+                    }
+                    if (!menu.hidden && menuPage === p) return;
                     openMenu(p, e.clientX, e.clientY);
                 };
                 group.onclick = () => {
-                    if (drag?.moved || performance.now()-pressedAt < 500) return;
+                    // The click that ends a long press belongs to the menu it opened.
+                    if (drag?.moved || longPressed) return;
                     // The second click of a double-click opens the first page, even if
                     // another one has glided under the pointer in between.
                     if (lastPick && performance.now()-lastPick.time < 650) return;
@@ -657,6 +678,8 @@
                     visit(p);
                 };
             }
+            // Measure every name only after all are in place: one layout pass instead of one per page.
+            for (const p of nodes) p.halfWidth = p.label.getComputedTextLength()/2 + 5;
             edges.forEach(([a,b], i) => {
                 a.incident.push(lines[i]);
                 b.incident.push(lines[i]);
@@ -794,7 +817,9 @@
                         for (const p of members) { sx += p.x; sy += p.y; }
                         centers.set(members[0].sectionIndex, {x:sx/members.length, y:sy/members.length});
                         if (members.length > 200) continue;
-                        for (let pass = 0; pass < 4; pass++) {
+                        // While the view turns, one pass per frame keeps it fluid; at rest four.
+                        const passes = host.classList.contains("steering") ? 1 : 4;
+                        for (let pass = 0; pass < passes; pass++) {
                             for (let i = 0; i < members.length; ++i) {
                                 const a = members[i];
                                 for (let j = i+1; j < members.length; ++j) {
@@ -1219,6 +1244,7 @@
             }
             svg.onpointerdown = e => {
                 svg.setAttribute("data-pointer-focus", "");
+                longPressed = false;
                 // The right button belongs to the page menu.
                 if (e.button === 2) return;
                 finish();
@@ -1236,9 +1262,9 @@
                 // A long press on a page opens its menu on touch screens.
                 const pressed = e.pointerType === "touch" && nodes.find(p => p.group.contains(e.target));
                 if (pressed) drag.press = setTimeout(() => {
-                    pressedAt = performance.now();
+                    longPressed = true;
                     drag = null;
-                    openMenu(pressed, e.clientX, e.clientY);
+                    if (menu.hidden || menuPage !== pressed) openMenu(pressed, e.clientX, e.clientY);
                 }, 550);
             };
             svg.onpointermove = e => {
@@ -1304,6 +1330,8 @@
         }
         select.onchange = () => visit(byUrl.get(select.value));
         scopeSelect.onchange = () => {
+            finish();
+            history.push(snapshot());
             nearby = scopeSelect.value !== "site";
             if (nearby) reach = Number(scopeSelect.value);
             render();

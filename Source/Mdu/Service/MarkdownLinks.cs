@@ -12,7 +12,7 @@ namespace Mdu.Service;
 /// Finds the local links of Markdown pages and rewrites them when pages or other files move, so relative links keep
 /// pointing at the same files. Links to web addresses, absolute paths, and missing files are left alone.
 /// </summary>
-public static class MarkdownLinks
+public static partial class MarkdownLinks
 {
     public static readonly StringComparer PathComparer = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
         ? StringComparer.OrdinalIgnoreCase
@@ -139,8 +139,13 @@ public static class MarkdownLinks
         }
     }
 
+    // A cheap look for a fence that opens a graph block comes first, so ordinary pages,
+    // even those that mention a "paragraph", are never parsed for it.
+    [GeneratedRegex(@"^ {0,3}(`{3,}|~{3,})[ \t]*graph\b", RegexOptions.Multiline | RegexOptions.IgnoreCase)]
+    private static partial Regex GraphFence();
+
     internal static bool HasGraph(string content) =>
-        content.Contains("graph", StringComparison.OrdinalIgnoreCase) &&
+        GraphFence().IsMatch(content) &&
         Markdig.Markdown.Parse(content, Pipeline).Descendants<FencedCodeBlock>()
             .Any(block => string.Equals(block.Info, "graph", StringComparison.OrdinalIgnoreCase) &&
                 HighlightedCodeBlockRenderer.GraphScope(block.Lines.ToString()) is not null);

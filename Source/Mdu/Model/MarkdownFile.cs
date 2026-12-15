@@ -37,12 +37,15 @@ public class MarkdownFile: INode<MarkdownFile>
         return MarkdownContent ?? (_markdownSnapshot ??= File.ReadAllText(FileInfo.FullName));
     }
 
-    internal bool HasGraph { get; set; }
+    // Whether the page holds a graph block, and the files its links point to. Both are
+    // read from the Markdown on demand and forgotten when the Markdown changes.
+    internal bool? HasGraph { get; set; }
     internal string[]? GraphTargets { get; set; }
 
     public void InvalidateMarkdown()
     {
         _markdownSnapshot = null;
+        HasGraph = null;
         GraphTargets = null;
     }
 

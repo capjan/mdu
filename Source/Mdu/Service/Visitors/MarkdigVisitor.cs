@@ -104,7 +104,7 @@ public partial class MarkdigVisitor : BaseVisitor
         _htmlFoundation.PrepareNavigation(items);
     }
 
-    public void WriteGraph() => SiteGraph.Write(_htmlFoundation, _pageOutputs.Select(item =>
+    public bool WriteGraph() => SiteGraph.Write(_htmlFoundation, _pageOutputs.Select(item =>
         (item.Page, GetSiteRelativeUrl(item.OutputPath))), _siteTags);
 
     public void InvalidatePreparedPage(MarkdownFile page) => _preparedPages.Remove(page);
@@ -119,7 +119,6 @@ public partial class MarkdigVisitor : BaseVisitor
     private PreparedPage PreparePage(MarkdownFile page, string outputFileName)
     {
         var source = RemoveFrontMatter(page.ReadMarkdown(), page.FrontMatter);
-        page.HasGraph = MarkdownLinks.HasGraph(source);
         var markdown = OpenApiMarkdownRenderer.ExpandCodeBlocks(
             source, page.FileInfo.FullName,
             out var specifications, page.SourceRootPath, Path.GetFileName(outputFileName),

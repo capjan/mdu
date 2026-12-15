@@ -8,10 +8,13 @@ namespace Mdu.Service;
 
 internal static class SiteGraph
 {
-    internal static void Write(HtmlRenderer renderer, IEnumerable<(MarkdownFile Page, string Url)> source, SiteTags tags)
+    /// <summary>Writes the site's page graph if a page shows one. Returns whether the data changed.</summary>
+    internal static bool Write(HtmlRenderer renderer, IEnumerable<(MarkdownFile Page, string Url)> source, SiteTags tags)
     {
         var pages = source.ToArray();
-        if (!pages.Any(item => item.Page.HasGraph)) return;
+        foreach (var (page, _) in pages)
+            page.HasGraph ??= MarkdownLinks.HasGraph(MarkdigVisitor.RemoveFrontMatter(page.ReadMarkdown(), page.FrontMatter));
+        if (!pages.Any(item => item.Page.HasGraph == true)) return false;
 
         var urls = new Dictionary<string, string>(MarkdownLinks.PathComparer);
         foreach (var (page, url) in pages)
@@ -29,7 +32,7 @@ internal static class SiteGraph
             nodes.Add(new GraphNode(NavigationPage.GetTitle(page), url, links, section,
                 tags.For(page).Select(tag => tag.Name).ToArray()));
         }
-        renderer.WriteGraph(JsonSerializer.Serialize(nodes, GraphJson.Default.ListGraphNode));
+        return renderer.WriteGraph(JsonSerializer.Serialize(nodes, GraphJson.Default.ListGraphNode));
     }
 }
 
