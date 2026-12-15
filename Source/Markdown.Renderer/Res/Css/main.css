@@ -6030,13 +6030,22 @@ body:has(.image-lightbox[open]) {
     font: inherit;
     cursor: pointer;
 }
+/* Own fine chevron with room to breathe, in a mid tone that reads in both themes. */
+.page-graph select {
+    appearance: none;
+    padding-right: 2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b919c' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position: right .8rem center;
+    background-size: 10px 6px;
+    background-repeat: no-repeat;
+}
 .page-graph select.graph-page { flex: 1 1 200px; color: var(--text-primary); }
 .graph-tools button:hover, .page-graph select:hover { color: var(--link); }
 .graph-tools button[aria-pressed=true],
 .page-graph select.graph-scope:has(option:checked:not([value=site])),
 .page-graph select.graph-tag:has(option:checked:not([value=""])) {
     color: var(--control-current);
-    background: var(--control-current-fill);
+    background-color: var(--control-current-fill);
 }
 .graph-legend {
     display: flex;
@@ -6087,10 +6096,20 @@ body:has(.image-lightbox[open]) {
         radial-gradient(1px 1px at 52% 44%, var(--dust), transparent),
         radial-gradient(1.5px 1.5px at 6% 88%, var(--dust), transparent),
         radial-gradient(1px 1px at 93% 27%, var(--dust), transparent),
-        radial-gradient(ellipse at center, light-dark(#f2f5fc, #12182a), light-dark(#f8f9fc, #080b14));
+        radial-gradient(ellipse at center, light-dark(#fbfcff, #12182a), light-dark(#fefeff, #080b14));
     background-size: 230px 190px, 310px 260px, 270px 240px, 190px 210px, 350px 300px, 250px 330px, 290px 170px, 100% 100%;
 }
 .page-graph.dragging .graph-canvas, .page-graph.dragging .graph-canvas * { cursor: grabbing; }
+.page-graph .graph-pivot {
+    fill: var(--link);
+    opacity: 0;
+    pointer-events: none;
+    filter: drop-shadow(0 0 4px var(--link));
+}
+.page-graph.steering .graph-pivot { opacity: .75; }
+@media (prefers-reduced-motion: no-preference) {
+    .page-graph .graph-pivot { transition: opacity .35s ease-out; }
+}
 
 /* Floating view controls: quiet tool buttons on a soft, translucent fill. */
 .graph-float, .graph-view button {

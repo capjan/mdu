@@ -138,14 +138,23 @@
             host.before(spacer);
             dialog.append(host);
             dialog.showModal();
+            // Fill the whole screen where the browser allows it; the modal alone
+            // still fills the window where it does not.
+            dialog.requestFullscreen?.().catch(() => {});
             updateExpand();
         };
+        document.addEventListener("fullscreenchange", () => {
+            if (!document.fullscreenElement && dialog.open) dialog.close();
+        });
         dialog.onclose = () => {
+            if (document.fullscreenElement === dialog) document.exitFullscreen().catch(() => {});
             spacer.replaceWith(host);
             updateExpand();
         };
         let resize;
         const layer = element("g", svg);
+        // A soft dot marks the orbit's pivot while the 3D view turns or pans.
+        const pivot = element("circle", svg, {class:"graph-pivot", r:4, "aria-hidden":true});
         const defs = element("defs", svg);
         function glow(index, kind) {
             const id = `graph-${instance}-${kind}-${index%8}`;
@@ -204,7 +213,9 @@
             depth.setAttribute("aria-pressed", !spatial);
             host.classList.toggle("spatial", spatial);
             updateGesture();
-            let cameraX = 0, cameraY = 0;
+            // The point the 3D view orbits, in world space. Panning moves it, so the
+            // view always turns around what sits in the middle of the screen.
+            let focus = [0, 0, 0];
             scopeSelect.value = nearby ? String(reach) : "site";
             tagSelect.value = tagFilter;
             const nodes = selectNodes();
@@ -382,7 +393,7 @@
                     framedFrom = null;
                     return;
                 }
-                framedFrom ??= {cameraX, cameraY, zoom};
+                framedFrom ??= {focus:[...focus], zoom, x, y};
                 const members = nodes.filter(p => p.sectionIndex === index);
                 const measure = () => {
                     let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
@@ -392,32 +403,32 @@
                     }
                     return {cx:(x1+x2)/2, cy:(y1+y2)/2, w:x2-x1, h:y2-y1};
                 };
-                const start = {cameraX, cameraY, zoom};
+                const start = [...focus];
                 const box = measure();
-                const target = {zoom: Math.max(fitted*.8, Math.min(fitted*3,
+                const target = {x:width/2, y:height/2, zoom: Math.max(fitted*.8, Math.min(fitted*3,
                     (width*.55)/Math.max(box.w, 1), (height*.55)/Math.max(box.h, 1)))};
-                // Perspective and the spacing between sections make the shift uneven
-                // in 3D, so refine it against the projected result a few times.
+                // Orbit the group's center. Section spacing bends the projection a
+                // little, so refine the focus against the projected result.
+                focus = [0, 1, 2].map(i => members.reduce((sum, p) => sum + p.world[i], 0)/members.length);
                 for (let pass = 0; pass < 6; pass++) {
-                    const now = pass ? measure() : box;
-                    const dx = (width/2-x)/target.zoom - now.cx, dy = (height/2-y)/target.zoom - now.cy;
-                    if (pass && Math.hypot(dx, dy)*target.zoom < 2) break;
-                    cameraX += dx;
-                    cameraY += dy;
                     project();
+                    const now = measure();
+                    if (Math.hypot(now.cx, now.cy)*target.zoom < 2) break;
+                    panBy(-now.cx*target.zoom, -now.cy*target.zoom, target.zoom);
                 }
-                ({cameraX:target.cameraX, cameraY:target.cameraY} = {cameraX, cameraY});
-                ({cameraX, cameraY} = start);
+                target.focus = focus;
+                focus = start;
                 project();
                 moveCamera(target);
             }
             function moveCamera(to) {
-                const from = {cameraX, cameraY, zoom};
+                const from = {focus:[...focus], zoom, x, y};
                 let frame;
                 finish = () => {
                     cancelAnimationFrame(frame);
                     finish = () => {};
-                    ({cameraX, cameraY, zoom} = to);
+                    ({zoom, x, y} = to);
+                    focus = [...to.focus];
                     project();
                     draw();
                 };
@@ -427,9 +438,10 @@
                     const t = Math.min(1, Math.max(0, now-since)/620);
                     if (t >= 1) return finish();
                     const ease = 1-(1-t)**3;
-                    cameraX = from.cameraX + (to.cameraX-from.cameraX)*ease;
-                    cameraY = from.cameraY + (to.cameraY-from.cameraY)*ease;
+                    focus = from.focus.map((value, i) => value + (to.focus[i]-value)*ease);
                     zoom = from.zoom*(to.zoom/from.zoom)**ease;
+                    x = from.x + (to.x-from.x)*ease;
+                    y = from.y + (to.y-from.y)*ease;
                     project();
                     draw();
                     frame = requestAnimationFrame(tick);
@@ -451,16 +463,23 @@
                 const up = Math.cos(pitch*morph), tilt = Math.sin(pitch*morph);
                 return {c, s, up, tilt};
             }
+            // Move the focus so the view shifts by (dx, dy) screen pixels.
+            function panBy(dx, dy, scale = zoom) {
+                const {c, s, up, tilt} = axes();
+                focus[0] -= (c*dx + tilt*s*dy)/scale;
+                focus[1] -= up*dy/scale;
+                focus[2] -= (s*dx - tilt*c*dy)/scale;
+            }
             function project() {
                 const {c, s, up, tilt} = axes();
                 for (const p of nodes) {
-                    const [u,v,w] = p.world;
+                    const u = p.world[0]-focus[0], v = p.world[1]-focus[1], w = p.world[2]-focus[2];
                     const horizontal = c*u + s*w;
                     const back = c*w - s*u;
                     const depth = up*back + tilt*v;
                     p.depthScale = 1 + (distance/(distance-depth) - 1)*morph;
-                    p.x = (horizontal+cameraX)*p.depthScale;
-                    p.y = (up*v-tilt*back+cameraY)*p.depthScale;
+                    p.x = p.plainX = horizontal*p.depthScale;
+                    p.y = p.plainY = (up*v-tilt*back)*p.depthScale;
 
                     p.dot.style.opacity = p === current || current.neighbors.has(p)
                         ? 1 : Math.min(1, .5+.48*p.depthScale);
@@ -523,8 +542,18 @@
                         }
                     }
                 }
-                // Screen-space separation must never pull the pivot away from the camera target.
-                const shiftX = cameraX-current.x, shiftY = cameraY-current.y;
+                // Screen-space separation must never pull the pivot away from the middle.
+                // Undo the displacement of the pages nearest to it, weighted steeply by
+                // distance so the correction stays smooth while the pivot moves.
+                let shiftX = 0, shiftY = 0, total = 0;
+                for (const p of nodes) {
+                    const weight = 1/(p.plainX**2 + p.plainY**2 + 400)**2;
+                    shiftX += (p.plainX-p.x)*weight;
+                    shiftY += (p.plainY-p.y)*weight;
+                    total += weight;
+                }
+                shiftX /= total;
+                shiftY /= total;
                 for (const p of nodes) { p.x += shiftX; p.y += shiftY; }
                 for (const center of centers.values()) { center.x += shiftX; center.y += shiftY; }
                 for (const p of nodes) p.group.setAttribute("transform", `translate(${p.x} ${p.y})`);
@@ -588,7 +617,7 @@
             };
             fit.onclick = () => {
                 finish();
-                if (spatial) { cameraX = cameraY = 0; project(); }
+                if (spatial) { focus = [0, 0, 0]; project(); }
                 for (const p of nodes) {
                     p.label.removeAttribute("transform");
                     p.halo.removeAttribute("r");
@@ -613,10 +642,11 @@
                 draw();
             };
             fit.onclick();
-            snapshot = () => ({current, nearby, spatial, panning, highlighted, yaw, pitch, reach, tagFilter, cameraX, cameraY,
+            snapshot = () => ({current, nearby, spatial, panning, highlighted, yaw, pitch, reach, tagFilter, focus:[...focus],
                 zoom, x, y, width, height, fitted, bounds});
             if (previous) {
-                ({cameraX, cameraY, zoom, x, y, width, height, fitted, bounds} = previous);
+                ({zoom, x, y, width, height, fitted, bounds} = previous);
+                focus = [...previous.focus];
                 project();
                 resize();
             } else if (start && fitted) {
@@ -704,6 +734,8 @@
             }
             function draw() {
                 layer.setAttribute("transform", `translate(${x} ${y}) scale(${zoom})`);
+                pivot.setAttribute("cx", x);
+                pivot.setAttribute("cy", y);
                 // Index occupied space in horizontal strips so labels avoid both markers and other labels.
                 const rows = new Map();
                 function reserve(left, top, halfWidth, halfHeight, force) {
@@ -795,8 +827,7 @@
                         x += dx*35;
                         y += dy*35;
                     } else if (panning || e.shiftKey) {
-                        cameraX += dx*35/zoom;
-                        cameraY += dy*35/zoom;
+                        panBy(dx*35, dy*35);
                     } else {
                         yaw -= dx*.12;
                         pitch -= dy*.12;
@@ -859,8 +890,10 @@
             // A quick flick keeps the galaxy turning and lets it slow down by itself.
             function spin(vyaw, vpitch) {
                 let frame, last = performance.now();
+                host.classList.add("steering");
                 finish = () => {
                     cancelAnimationFrame(frame);
+                    host.classList.remove("steering");
                     finish = () => {};
                 };
                 function tick(now) {
@@ -888,7 +921,7 @@
                 if (middle) e.preventDefault();
                 e.target.setPointerCapture(e.pointerId);
                 const node = !middle && nodes.find(p => p !== current && p.group.contains(e.target));
-                drag = {id:e.pointerId, yaw, pitch, cameraX, cameraY, pan:panning || e.shiftKey || middle,
+                drag = {id:e.pointerId, yaw, pitch, pan:panning || e.shiftKey || middle,
                     x:e.clientX-x, y:e.clientY-y, node, lastX:e.clientX, lastY:e.clientY,
                     time:performance.now(), vyaw:0, vpitch:0};
             };
@@ -905,9 +938,9 @@
                 if (drag.node) return moveNode(drag.node, stepX, stepY);
                 if (spatial) {
                     const dx = e.clientX-drag.x-x, dy = e.clientY-drag.y-y;
+                    host.classList.add("steering");
                     if (drag.pan) {
-                        cameraX = drag.cameraX + dx/zoom;
-                        cameraY = drag.cameraY + dy/zoom;
+                        panBy(stepX, stepY);
                     } else {
                         const previousYaw = yaw, previousPitch = pitch;
                         yaw = drag.yaw + dx*.008;
@@ -924,7 +957,7 @@
                 draw();
             };
             svg.onlostpointercapture = () => {
-                host.classList.remove("dragging");
+                host.classList.remove("dragging", "steering");
                 if (!drag) return;
                 drag.id = null;
                 const released = drag;
