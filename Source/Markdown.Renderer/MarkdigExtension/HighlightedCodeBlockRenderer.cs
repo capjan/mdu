@@ -64,8 +64,9 @@ public class HighlightedCodeBlockRenderer : HtmlObjectRenderer<CodeBlock>
                   <button type="button" class="graph-fit" aria-label="Fit graph" title="Fit graph"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v3m0 10v3M2 10h3m10 0h3M10 5.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9"/></svg></button>
               </div>
               <div class="graph-hint" aria-hidden="true"></div>
+              <div class="graph-count" aria-hidden="true"></div>
           </div>
-          <div class="graph-detail" aria-live="polite">Page graph requires JavaScript and site data.</div>
+          <div class="graph-detail" role="status">Page graph requires JavaScript and site data.</div>
       </section>
       """;
 

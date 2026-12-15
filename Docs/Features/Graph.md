@@ -1,6 +1,6 @@
 # Page graph
 
-Choose a page to highlight its connections. Switch **Whole site** to **Neighbors** to see just that page and the pages around it. Choose a tag to show only its pages. Follow the link below the graph to open the selected page.
+Choose a page to highlight its connections. Switch **Whole site** to **Neighbors** to see just that page and the pages around it. Choose a tag to show only its pages. Right-click a page to open it or follow one of its links.
 
 ```graph
 ```
@@ -30,10 +30,12 @@ The legend groups pages by the first folder in their published path. **Site root
 
 Choose a group in the legend to highlight its pages and connections in either view. Links to other groups stay visible. The view glides to the group until it fills the middle of the graph. Choose another group to switch, or the same one to clear the highlight and glide back to where you were. With the keyboard, Tab to a group and press Enter or Space.
 
-- Click a symbol or use the page picker. The picker opens a search field: type part of a title or path to narrow the list, then choose a page with the arrow keys and Enter. The view moves to the page and highlights its links. Neighbor titles appear where space allows. Other pages stay visible in the background. The movement is skipped when your device requests reduced motion. Use **Connected pages** to follow a connection without leaving the graph. Paths distinguish pages with the same title.
+- Click a symbol or use the page picker. The picker opens a search field: type part of a title or path to narrow the list, then choose a page with the arrow keys and Enter. The view moves to the page and highlights its links. Neighbor titles appear where space allows. Other pages stay visible in the background. The movement is skipped when your device requests reduced motion. Paths distinguish pages with the same title.
 - On sites with [tags](Tags.md), choose a tag next to the page picker to show only the pages with that tag. The tag picker filters its list while you type, like the page picker. If the selected page lacks the tag, the best connected page with it is selected instead, and **Back** returns to the earlier one. Choose **All tags** to show every page again.
 - The menu next to the page picker sets how much of the site appears. **Whole site** shows every page. **Neighbors** shows the selected page and the pages one link step away, and **2 steps away** or **3 steps away** reach further.
 - Choose **Back** to retrace your page selections, one at a time. Each step restores the earlier page, zoom, pan, viewing angle, flat or 3D view, tag, and how much of the site appears. This history lasts until you leave or reload the page.
+- Right-click a page, press and hold it on a touch screen, or press Shift+F10 for the selected page to open its menu. The menu opens the page, explores the graph from it, and lists its connected pages; with many connections, a filter field narrows the list.
+- The corner of the graph shows how many pages are visible, such as **4 of 66 pages** while a tag or the neighborhood limits the view.
 - Drag a page to move it. Its connected pages follow on elastic links, so you can pull a cluster apart to see how it hangs together. The layout returns when you choose another page or switch views.
 - Double-click a page to open it.
 - In the flat view, drag the background to pan the whole graph. Scroll over the graph to zoom, or use **+** and **−** in the corner of the graph. **Fit** below them, or a double-click on the background, brings all visible pages back into view.

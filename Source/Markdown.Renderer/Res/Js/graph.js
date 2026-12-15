@@ -230,8 +230,8 @@
             // A short hint rests on the graph until the first interaction; the full
             // instructions stay in the canvas label for assistive technology.
             host.querySelector(".graph-hint").textContent =
-                `Drag to ${action} · drag a page to move it · double-click to open`;
-            svg.setAttribute("aria-label", `Page connections. Arrow keys ${action}. ${shortcut} Plus and minus zoom. Drag a page to move it, double-click to open it.`);
+                `Drag to ${action} · right-click a page for its links · double-click to open`;
+            svg.setAttribute("aria-label", `Page connections. Arrow keys ${action}. ${shortcut} Plus and minus zoom. Drag a page to move it, double-click to open it. Shift+F10 opens the menu of the selected page with its links.`);
         }
         pan.onclick = () => { panning = !panning; updateGesture(); };
         for (const type of ["pointerdown", "wheel", "keydown"])
@@ -302,6 +302,102 @@
         const history = [];
         const reduced = matchMedia("(prefers-reduced-motion: reduce)");
         let snapshot, finish = () => {};
+
+        // The menu of a page, opened by right-click, long press or Shift+F10: open
+        // the page, explore from it, or follow one of its links. It replaces a
+        // permanent bar under the graph, so the graph itself stays uncluttered.
+        const menu = document.createElement("div");
+        menu.className = "graph-menu";
+        menu.setAttribute("role", "dialog");
+        menu.hidden = true;
+        svg.parentNode.append(menu);
+        let shown = 0, pressedAt = 0;
+        function outsideMenu(e) { if (!menu.contains(e.target)) closeMenu(false); }
+        function closeMenu(refocus) {
+            if (menu.hidden) return;
+            menu.hidden = true;
+            document.removeEventListener("pointerdown", outsideMenu, true);
+            if (refocus) svg.focus({preventScroll:true});
+        }
+        function menuItem(tag, text, hint) {
+            const item = document.createElement(tag);
+            item.className = "graph-menu-item";
+            if (tag === "button") item.type = "button";
+            item.append(text);
+            if (hint) {
+                const small = document.createElement("small");
+                small.textContent = hint;
+                item.append(small);
+            }
+            return item;
+        }
+        function openMenu(page, clientX, clientY) {
+            finish();
+            menu.setAttribute("aria-label", page.title);
+            const head = document.createElement("div");
+            head.className = "graph-menu-head";
+            const title = document.createElement("strong");
+            title.textContent = page.title;
+            const count = document.createElement("small");
+            count.textContent = page.neighbors.size + " connected";
+            head.append(title, count);
+            const items = [];
+            const open = menuItem("a", "Open page ↗");
+            open.href = page.href;
+            items.push(open);
+            if (page !== current) {
+                const explore = menuItem("button", "Explore from here");
+                explore.onclick = () => { closeMenu(true); visit(page); };
+                items.push(explore);
+            }
+            menu.replaceChildren(head, ...items);
+            if (page.neighbors.size) {
+                const label = document.createElement("div");
+                label.className = "graph-menu-label";
+                label.textContent = "Connected pages";
+                const list = document.createElement("div");
+                list.className = "graph-menu-list";
+                const links = [...page.neighbors].sort((a,b) => a.title.localeCompare(b.title)).map(neighbor => {
+                    const item = menuItem("button", neighbor.title, decodeURIComponent(neighbor.url));
+                    item.onclick = () => { closeMenu(true); visit(neighbor); };
+                    return item;
+                });
+                list.append(...links);
+                menu.append(label);
+                if (links.length > 8) {
+                    const filter = document.createElement("input");
+                    filter.type = "search";
+                    filter.className = "graph-menu-filter";
+                    filter.placeholder = "Filter connected pages";
+                    filter.setAttribute("aria-label", "Filter connected pages");
+                    filter.oninput = () => {
+                        const query = filter.value.trim().toLowerCase();
+                        for (const item of links) item.hidden = Boolean(query) && !item.textContent.toLowerCase().includes(query);
+                    };
+                    menu.append(filter);
+                }
+                menu.append(list);
+            }
+            const stage = svg.parentNode.getBoundingClientRect();
+            menu.hidden = false;
+            menu.style.left = Math.max(8, Math.min(clientX-stage.left+10, stage.width-menu.offsetWidth-8)) + "px";
+            menu.style.top = Math.max(8, Math.min(clientY-stage.top+10, stage.height-menu.offsetHeight-8)) + "px";
+            document.addEventListener("pointerdown", outsideMenu, true);
+            items[0].focus({preventScroll:true});
+        }
+        menu.onkeydown = e => {
+            if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                return closeMenu(true);
+            }
+            if (e.key === "Tab") return closeMenu(false);
+            if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+            e.preventDefault();
+            const focusable = [...menu.querySelectorAll("a, button, input")].filter(item => !item.hidden);
+            const index = focusable.indexOf(document.activeElement);
+            focusable[(index + (e.key === "ArrowDown" ? 1 : -1) + focusable.length) % focusable.length]?.focus();
+        };
         function visit(page) {
             finish();
             if (page === current) return;
@@ -325,6 +421,7 @@
         };
         reduced.addEventListener("change", () => { if (reduced.matches) finish(); });
         function render(previous = null, start = null, from = null) {
+            closeMenu(false);
             finish();
             stopSettle();
             morph = spatial ? 1 : 0;
@@ -468,8 +565,12 @@
                     for (const line of p.incident) line.classList.remove("traced");
                     for (const q of p.neighbors) q.group?.classList.remove("traced");
                 };
+                group.oncontextmenu = e => {
+                    e.preventDefault();
+                    openMenu(p, e.clientX, e.clientY);
+                };
                 group.onclick = () => {
-                    if (drag?.moved) return;
+                    if (drag?.moved || performance.now()-pressedAt < 500) return;
                     // The second click of a double-click opens the first page, even if
                     // another one has glided under the pointer in between.
                     if (lastPick && performance.now()-lastPick.time < 650) return;
@@ -703,22 +804,14 @@
                 });
             }
             project();
-            const link = document.createElement("a");
-            link.href = current.href;
-            link.textContent = current.title + " ↗";
-            detail.replaceChildren(link, " · " + current.neighbors.size + " connected · " + nodes.length + " shown");
-            if (current.neighbors.size) {
-                const neighbors = document.createElement("select");
-                neighbors.setAttribute("aria-label", "Explore a connected page");
-                neighbors.add(new Option("Connected pages…", ""));
-                for (const page of current.neighbors) neighbors.add(new Option(page.title + " · " + decodeURIComponent(page.url), page.url));
-                neighbors.onchange = () => {
-                    if (!neighbors.value) return;
-                    visit(byUrl.get(neighbors.value));
-                    (detail.querySelector("select") || select).focus();
-                };
-                detail.append(neighbors);
-            }
+            // Announced to assistive technology; the page menu shows the same.
+            shown = nodes.length;
+            detail.textContent = `${current.title} · ${current.neighbors.size} connected · ${shown} shown`;
+            // The number of pages on screen rests in a corner of the graph.
+            const number = document.createElement("strong");
+            number.textContent = shown;
+            host.querySelector(".graph-count").replaceChildren(number,
+                shown === pages.length ? (shown === 1 ? " page" : " pages") : ` of ${pages.length} pages`);
             let width, height, fitted;
             const fitScale = () => Math.min(1.6, (width-(grouped && width > 500 ? 88 : 48))/bounds.width,
                 (height-(grouped && width > 500 ? 106 : 60))/bounds.height);
@@ -936,11 +1029,17 @@
             minus.onclick = () => scale(.8);
             plus.onclick = () => scale(1.25);
             svg.onwheel = e => {
+                closeMenu(false);
                 e.preventDefault();
                 const rect = svg.getBoundingClientRect();
                 scale(e.deltaY < 0 ? 1.12 : 1/1.12, e.clientX-rect.left, e.clientY-rect.top);
             };
             svg.onkeydown = e => {
+                if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+                    e.preventDefault();
+                    const box = current.group.getBoundingClientRect();
+                    return openMenu(current, box.x+box.width/2, box.y+box.height/2);
+                }
                 finish();
                 const directions = {ArrowLeft:[1,0], ArrowRight:[-1,0], ArrowUp:[0,1], ArrowDown:[0,-1]};
                 if (Object.hasOwn(directions, e.key)) {
@@ -1035,6 +1134,8 @@
             }
             svg.onpointerdown = e => {
                 svg.setAttribute("data-pointer-focus", "");
+                // The right button belongs to the page menu.
+                if (e.button === 2) return;
                 finish();
                 for (const line of lines) line.classList.remove("traced");
                 for (const p of nodes) p.group.classList.remove("traced");
@@ -1047,6 +1148,13 @@
                 drag = {id:e.pointerId, yaw, pitch, pan:panning || e.shiftKey || middle,
                     x:e.clientX-x, y:e.clientY-y, node, lastX:e.clientX, lastY:e.clientY,
                     time:performance.now(), vyaw:0, vpitch:0};
+                // A long press on a page opens its menu on touch screens.
+                const pressed = e.pointerType === "touch" && nodes.find(p => p.group.contains(e.target));
+                if (pressed) drag.press = setTimeout(() => {
+                    pressedAt = performance.now();
+                    drag = null;
+                    openMenu(pressed, e.clientX, e.clientY);
+                }, 550);
             };
             svg.onpointermove = e => {
                 if (drag?.id !== e.pointerId) return;
@@ -1058,6 +1166,7 @@
                 drag.lastX = e.clientX;
                 drag.lastY = e.clientY;
                 drag.time = now;
+                clearTimeout(drag.press);
                 if (drag.node) return moveNode(drag.node, stepX, stepY);
                 if (spatial) {
                     const dx = e.clientX-drag.x-x, dy = e.clientY-drag.y-y;
@@ -1082,6 +1191,7 @@
             svg.onlostpointercapture = () => {
                 host.classList.remove("dragging", "steering");
                 if (!drag) return;
+                clearTimeout(drag.press);
                 drag.id = null;
                 const released = drag;
                 if (spatial && released.moved && !released.pan && !released.node && !reduced.matches &&

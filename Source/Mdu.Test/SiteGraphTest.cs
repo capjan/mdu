@@ -48,6 +48,7 @@ public class SiteGraphTest
         Assert.Contains("class=\"graph-depth\" aria-pressed=\"false\"", html);
         Assert.Contains("aria-label=\"Back to previous graph view\"", html);
         Assert.Contains("class=\"graph-pan\" aria-pressed=\"false\"", html);
+        Assert.Contains("class=\"graph-count\" aria-hidden=\"true\"", html);
         Assert.Contains("class=\"graph-hint\"", html);
         Assert.Contains("aria-label=\"Enter fullscreen\"", html);
         Assert.Contains("role=\"group\" aria-label=\"Page groups\"", html);

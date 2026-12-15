@@ -6184,10 +6184,20 @@ body:has(.image-lightbox[open]) {
     flex-direction: column;
     gap: 2px;
 }
-.graph-hint {
+.graph-count {
     position: absolute;
     left: .8rem;
     bottom: .7rem;
+    color: var(--text-secondary);
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+.graph-count strong { color: var(--text-primary); font-size: .95rem; font-weight: 600; }
+.graph-hint {
+    position: absolute;
+    left: .8rem;
+    bottom: 2.1rem;
     right: 3.4rem;
     color: var(--text-secondary);
     font-size: .75rem;
@@ -6197,7 +6207,80 @@ body:has(.image-lightbox[open]) {
     .graph-hint { transition: opacity .6s ease-out; }
 }
 .page-graph.graph-used .graph-hint { opacity: 0; }
-.graph-detail select { flex: 0 1 auto; }
+/* Once the graph runs, the status line is for assistive technology only;
+   the page menu shows the same. */
+.page-graph:has(.graph-canvas > g) .graph-detail {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    padding: 0;
+}
+.graph-menu {
+    position: absolute;
+    z-index: 20;
+    width: max-content;
+    min-width: 200px;
+    max-width: min(300px, calc(100% - 16px));
+    box-sizing: border-box;
+    padding: .35rem;
+    border-radius: 14px;
+    /* Frosted glass over the graph, so its stars still glow through. */
+    background: color-mix(in srgb, var(--page-background) 78%, transparent);
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    box-shadow: 0 18px 48px light-dark(rgb(20 30 60 / .18), rgb(0 0 0 / .5)), 0 2px 8px rgb(0 0 0 / .08);
+    font-size: .85rem;
+}
+.graph-menu-head { display: flex; flex-direction: column; gap: .1rem; padding: .45rem .6rem .5rem; }
+.graph-menu-head strong { color: var(--text-primary); overflow-wrap: anywhere; }
+.graph-menu small { color: var(--text-secondary); font-size: .75rem; font-weight: 400; overflow-wrap: anywhere; }
+.graph-menu-item {
+    display: flex;
+    flex-direction: column;
+    gap: .05rem;
+    width: 100%;
+    padding: .4rem .6rem;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--text-body);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+.graph-menu-item:hover { background: light-dark(rgb(0 0 0 / .05), rgb(255 255 255 / .07)); }
+.graph-menu-item[hidden] { display: none; }
+.graph-menu a.graph-menu-item { color: var(--link); }
+.graph-menu-label {
+    padding: .55rem .6rem .25rem;
+    color: var(--text-secondary);
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.graph-menu-filter {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 32px;
+    margin: .1rem 0 .25rem;
+    padding: 0 .6rem;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface-current);
+    color: var(--text-primary);
+    font: inherit;
+}
+.graph-menu-list { max-height: 240px; overflow: auto; }
+.graph-menu-list .graph-menu-item:focus-visible { outline-offset: -2px; }
+@media (prefers-reduced-motion: no-preference) {
+    .graph-menu:not([hidden]) { animation: graph-menu-in .14s ease-out; }
+    @keyframes graph-menu-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+}
 
 .graph-dialog {
     box-sizing: border-box;
