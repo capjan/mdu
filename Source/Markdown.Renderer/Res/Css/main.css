@@ -6414,7 +6414,9 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
 
 /* Sections. */
 .page-graph .graph-region { pointer-events: none; cursor: inherit; }
-.page-graph .graph-region ellipse { opacity: .11; }
+.page-graph .graph-region ellipse { opacity: .11; transform-box: fill-box; transform-origin: center; }
+/* The chosen group's cloud grows denser, so it reads as a soft bubble around its pages. */
+.page-graph.highlighting .graph-region.chosen ellipse { opacity: .3; }
 .page-graph .graph-region text { fill: var(--group); font-size: 13px; font-weight: 650; letter-spacing: .02em; }
 
 /* Links. */
@@ -6459,6 +6461,9 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
     /* The selected page breathes slowly, so the eye finds it without a marker line. */
     .page-graph .selected .graph-halo { animation: graph-breathe 3.6s ease-in-out infinite; }
     @keyframes graph-breathe { 50% { opacity: .42; } }
+    /* ...and it swells and settles slowly, like the selected page breathes. */
+    .page-graph.highlighting .graph-region.chosen ellipse { animation: graph-bubble 4.2s ease-in-out infinite; }
+    @keyframes graph-bubble { 50% { opacity: .2; transform: scale(1.05, 1.07); } }
     /* On first sight the pages fade in from the middle outwards. */
     .page-graph.appearing .graph-canvas g g:not(.graph-region),
     .page-graph.appearing .graph-region { animation: graph-appear .7s ease-out backwards; animation-delay: calc(var(--order, 0) * 4ms); }

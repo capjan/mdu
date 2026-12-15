@@ -725,7 +725,11 @@
                         [...p.neighbors].some(q => visible.has(q) && q.sectionIndex === highlighted));
                 }
                 for (const region of regions)
-                    region.caption.parentNode.classList.toggle("muted", active && region.members[0].sectionIndex !== highlighted);
+                {
+                    const chosen = region.members[0].sectionIndex === highlighted;
+                    region.caption.parentNode.classList.toggle("muted", active && !chosen);
+                    region.caption.parentNode.classList.toggle("chosen", active && chosen);
+                }
                 edges.forEach(([a,b],i) => {
                     const relevant = a.sectionIndex === highlighted || b.sectionIndex === highlighted;
                     lines[i].classList.toggle("muted", active && !relevant);
