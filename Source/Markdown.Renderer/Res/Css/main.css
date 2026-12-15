@@ -6068,6 +6068,43 @@ body:has(.image-lightbox[open]) {
     box-shadow: 0 10px 32px rgb(0 0 0 / .18), 0 2px 6px rgb(0 0 0 / .08);
 }
 .graph-tag .graph-picker-panel { left: auto; right: 0; }
+/* Scope: an icon that says how far the graph reaches; its list names the choices. */
+.graph-scope-menu { position: relative; flex: none; }
+.graph-tools .graph-scope-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    padding: 0;
+}
+.graph-scope-menu.narrowed .graph-scope-button { color: var(--control-current); background-color: var(--control-current-fill); }
+.graph-scope-list {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 180px;
+    margin: 0;
+    padding: .4rem;
+    list-style: none;
+    border-radius: 12px;
+    background: var(--page-background);
+    box-shadow: 0 10px 32px rgb(0 0 0 / .18), 0 2px 6px rgb(0 0 0 / .08);
+}
+.graph-scope-list li {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .4rem .6rem;
+    border-radius: 8px;
+    color: var(--text-body);
+    white-space: nowrap;
+    cursor: pointer;
+}
+.graph-scope-list li svg { color: var(--text-secondary); flex: none; }
+.graph-scope-list li.active, .graph-scope-list li:hover { background: var(--surface-current); }
+.graph-scope-list li[aria-selected=true] { color: var(--control-current); font-weight: 600; }
+.graph-scope-list li[aria-selected=true] svg { color: var(--control-current); }
 .graph-picker-panel input {
     width: 100%;
     box-sizing: border-box;

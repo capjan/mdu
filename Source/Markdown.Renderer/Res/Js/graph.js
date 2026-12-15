@@ -7,6 +7,94 @@
     // A compact filter picker: the button shows the choice, and opening it gives a
     // search field over a list that narrows while typing. It scales to large sites
     // where a native menu would grow too long to scan.
+    // The scope menu: a small icon button that opens a short list. The native select
+    // stays as the state behind it, so the rest of the script reads one value.
+    // A function declaration rather than a constant: the graphs mount before later constants exist.
+    function scopeIcons() { return {
+        site: "M10 3a7 7 0 1 0 0 14a7 7 0 1 0 0-14M3.5 10h13M10 3c2.4 2.2 2.4 11.8 0 14M10 3c-2.4 2.2-2.4 11.8 0 14",
+        1: "M10 8.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8M10 5a5 5 0 1 0 0 10a5 5 0 1 0 0-10",
+        2: "M10 8.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8M10 6a4 4 0 1 0 0 8a4 4 0 1 0 0-8M10 2.8a7.2 7.2 0 1 0 0 14.4a7.2 7.2 0 1 0 0-14.4",
+        3: "M10 8.6a1.4 1.4 0 1 0 0 2.8a1.4 1.4 0 1 0 0-2.8M10 6.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8M10 4.4a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2M10 2.2a7.8 7.8 0 1 0 0 15.6a7.8 7.8 0 1 0 0-15.6"
+    }; }
+    function scopeIcon(value) {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        for (const [k, v] of Object.entries({width:16, height:16, viewBox:"0 0 20 20", fill:"none", stroke:"currentColor",
+            "stroke-width":1.5, "stroke-linecap":"round", "aria-hidden":"true"})) svg.setAttribute(k, v);
+        const path = document.createElementNS(ns, "path");
+        path.setAttribute("d", scopeIcons()[value]);
+        svg.append(path);
+        return svg;
+    }
+    function scopeMenu(select) {
+        const root = document.createElement("div");
+        root.className = "graph-scope-menu";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "graph-scope-button";
+        button.setAttribute("aria-haspopup", "listbox");
+        button.setAttribute("aria-expanded", "false");
+        const list = document.createElement("ul");
+        list.className = "graph-scope-list";
+        list.setAttribute("role", "listbox");
+        list.setAttribute("aria-label", select.getAttribute("aria-label"));
+        list.hidden = true;
+        const items = [...select.options].map(option => {
+            const item = document.createElement("li");
+            item.setAttribute("role", "option");
+            item.dataset.value = option.value;
+            item.append(scopeIcon(option.value), option.textContent);
+            item.onclick = () => choose(option.value);
+            list.append(item);
+            return item;
+        });
+        root.append(button, list);
+        select.after(root);
+        select.hidden = true;
+        let active = 0;
+        const mark = index => {
+            active = (index + items.length) % items.length;
+            items.forEach((item, i) => item.classList.toggle("active", i === active));
+        };
+        const close = refocus => {
+            list.hidden = true;
+            button.setAttribute("aria-expanded", "false");
+            document.removeEventListener("pointerdown", outside, true);
+            if (refocus) button.focus();
+        };
+        const outside = e => { if (!root.contains(e.target)) close(false); };
+        const open = () => {
+            list.hidden = false;
+            button.setAttribute("aria-expanded", "true");
+            mark(items.findIndex(item => item.dataset.value === select.value));
+            document.addEventListener("pointerdown", outside, true);
+        };
+        function choose(value) {
+            close(true);
+            if (select.value === value) return;
+            select.value = value;
+            select.dispatchEvent(new Event("change"));
+        }
+        button.onclick = () => list.hidden ? open() : close(true);
+        root.onkeydown = e => {
+            if (list.hidden) {
+                if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); open(); }
+                return;
+            }
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); mark(active + (e.key === "ArrowDown" ? 1 : -1)); }
+            else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(items[active].dataset.value); }
+            else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); }
+            else if (e.key === "Tab") close(false);
+        };
+        return function sync() {
+            const option = select.selectedOptions[0];
+            button.replaceChildren(scopeIcon(select.value));
+            button.title = option.textContent;
+            button.setAttribute("aria-label", `${select.getAttribute("aria-label")}: ${option.textContent}`);
+            root.classList.toggle("narrowed", select.value !== "site");
+            items.forEach(item => item.setAttribute("aria-selected", item.dataset.value === select.value));
+        };
+    }
     function picker(root) {
         const id = "graph-picker-" + ++pickers;
         const button = document.createElement("button");
@@ -271,6 +359,7 @@
         // Local shows the pages up to `reach` link steps away. A tag narrows any view
         // to its pages, while the selected page always stays visible as the pivot.
         const scopeSelect = host.querySelector(".graph-scope");
+        const syncScope = scopeMenu(scopeSelect);
         const tagSelect = picker(host.querySelector(".graph-tag"));
         let reach = 1, tagFilter = "";
         const tagCounts = new Map();
@@ -556,6 +645,7 @@
             // view always turns around what sits in the middle of the screen.
             let focus = [0, 0, 0];
             scopeSelect.value = nearby ? String(reach) : "site";
+            syncScope();
             tagSelect.value = tagFilter;
             const nodes = selectNodes();
             showGroups(nodes, chooseGroup);
