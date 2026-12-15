@@ -26,7 +26,7 @@ The optional line accepts exactly `scope: site` (the default) or `scope: local`.
 
 ## Explore
 
-The legend groups pages by the first folder in their published path. **Site root** covers pages outside those folders. Each entry shows a color, symbol, and count of visible pages. The picker includes paths so you can also identify groups by name. Colors and symbols repeat on sites with many sections. With more than six groups, the largest stay in the legend and the others wait behind a **more** entry; it opens a list with a filter field, and a group chosen there joins the legend. A ring marks the selected page.
+The legend floats over the top of the graph and groups pages by the first folder in their published path. **Site root** covers pages outside those folders. Each entry shows a color, symbol, and count of visible pages. The picker includes paths so you can also identify groups by name. Colors and symbols repeat on sites with many sections. With more than six groups, the largest stay in the legend and the others wait behind a **more** entry; it opens a list with a filter field, and a group chosen there joins the legend. A ring marks the selected page.
 
 Choose a group in the legend to highlight its pages and connections in either view. Links to other groups stay visible. The view glides to the group until it fills the middle of the graph. Choose another group to switch, or the same one to clear the highlight and glide back to where you were. With the keyboard, Tab to a group and press Enter or Space.
 
@@ -39,7 +39,7 @@ Choose a group in the legend to highlight its pages and connections in either vi
 - Drag a page to move it. Its connected pages follow on elastic links, so you can pull a cluster apart to see how it hangs together. The layout returns when you choose another page or switch views.
 - Double-click a page to open it.
 - In the flat view, drag the background to pan the whole graph. Scroll over the graph to zoom, or use **+** and **−** in the corner of the graph. **Fit** below them, or a double-click on the background, brings all visible pages back into view.
-- **Back** appears in the top corner of the graph once you have explored. Choose **Enter fullscreen** in the opposite corner to fill the window. Press Escape or choose **Exit fullscreen** to return. Your selection and view carry over between sizes.
+- **Back** appears in the top corner of the graph once you have explored. Choose **Enter fullscreen**, the last icon in the bar above the graph, to fill the window. Press Escape or choose **Exit fullscreen** to return. Your selection and view carry over between sizes.
 - With keyboard focus on the graph, use the arrow keys to orbit in 3D or pan in the flat view and + or − to zoom. Tab to the link below to open the selection.
 
 ## 3D and flat view
@@ -48,9 +48,9 @@ Both views group pages into softly colored clouds. Every symbol represents a pag
 
 The graph opens in 3D to show how sections connect in space. MDU positions pages along three axes using their folders and links. Nearby symbols appear larger. Select a page to center it and highlight its connections, then drag the background or use the arrow keys to orbit around it. Release a drag with a flick and the galaxy keeps turning until it slows to a stop. Zoom moves toward the selected page. Choose **Fit** after rotating if pages move out of view. **Neighbors** and the step settings work in both views.
 
-Hold Shift while dragging or using the arrow keys to pan in 3D, or drag with the middle mouse button. The middle button pans in the flat view too, even over a page. On a touchscreen, turn on **Pan** above the zoom buttons and drag. The toggle works with a mouse and keyboard too. Turn it off to orbit again. The galaxy always turns around the middle of the view: panning carries the pivot along, and a soft dot marks it while you turn or pan. Choosing a page or a group moves the pivot there, and **Fit** returns it to the selected page.
+Hold Shift while dragging or using the arrow keys to pan in 3D, or drag with the middle mouse button. The middle button pans in the flat view too, even over a page. On a touchscreen, turn on **Pan** above the zoom buttons and drag. The toggle works with a mouse and keyboard too. Turn it off to orbit again. The galaxy always turns around the middle of the view: panning carries the pivot along, and a faint dot marks it while you turn or pan. Choosing a page or a group moves the pivot there, and **Fit** returns it to the selected page.
 
-Choose **Flat** for a calm overview in which nothing overlaps and every label stays readable. The galaxy tilts down into a flat map, and choosing **Flat** again tilts it back up. To share a link that starts flat, append `?graph=2d` to the page URL before any fragment, for example `Guide.html?graph=2d`. This opens every graph on that page in the flat view.
+Choose **Flat**, the layered icon next to fullscreen, for a calm overview in which nothing overlaps and every label stays readable. The galaxy tilts down into a flat map, and choosing **Flat** again tilts it back up. To share a link that starts flat, append `?graph=2d` to the page URL before any fragment, for example `Guide.html?graph=2d`. This opens every graph on that page in the flat view.
 
 ## What appears
 

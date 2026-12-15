@@ -356,7 +356,7 @@
         let resize;
         const layer = element("g", svg);
         // A soft dot marks the orbit's pivot while the 3D view turns or pans.
-        const pivot = element("circle", svg, {class:"graph-pivot", r:4, "aria-hidden":true});
+        const pivot = element("circle", svg, {class:"graph-pivot", r:2.5, "aria-hidden":true});
         // A click focuses the canvas, and a key pressed afterwards (Shift to pan)
         // would make browsers draw the keyboard ring. Keep it for keyboard focus only.
         svg.addEventListener("blur", () => svg.removeAttribute("data-pointer-focus"));

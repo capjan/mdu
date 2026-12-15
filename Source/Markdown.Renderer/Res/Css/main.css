@@ -6018,7 +6018,18 @@ body:has(.image-lightbox[open]) {
     font-size: .875rem;
     color: var(--text-secondary);
 }
-.graph-tools { padding-bottom: .6rem; }
+.graph-tools { flex-wrap: nowrap; padding-bottom: .6rem; }
+.graph-tools-end { display: flex; gap: 2px; margin-left: auto; }
+/* The view switches sit as quiet icons at the end of the bar. */
+.graph-tools-end button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    padding: 0;
+    background: transparent;
+}
+.graph-tools-end button:hover { background: var(--hover-background); color: var(--control-current); }
 .graph-detail { padding-top: .6rem; }
 .page-graph select, .graph-tools button {
     min-height: 34px;
@@ -6090,13 +6101,21 @@ body:has(.image-lightbox[open]) {
     background-color: var(--control-current-fill);
 }
 .graph-legend {
+    /* Floats over the top of the graph; the space between the chips still drags the view. */
+    position: absolute;
+    z-index: 2;
+    top: .6rem;
+    left: .6rem;
+    right: .6rem;
     display: flex;
     flex-wrap: wrap;
-    gap: .35rem;
-    padding-bottom: .7rem;
+    gap: .3rem;
     color: var(--text-body);
-    font-size: .8rem;
+    font-size: .78rem;
+    pointer-events: none;
 }
+.graph-legend > *, .graph-more > * { pointer-events: auto; }
+.graph-stage:has(.graph-back:not([hidden])) .graph-legend { left: 5.4rem; }
 .graph-legend button {
     display: inline-flex;
     align-items: center;
@@ -6106,22 +6125,22 @@ body:has(.image-lightbox[open]) {
     overflow-wrap: anywhere;
     border: 0;
     border-radius: 20px;
-    background: color-mix(in srgb, var(--group) 9%, transparent);
+    background: color-mix(in srgb, color-mix(in srgb, var(--group) 10%, var(--page-background)) 72%, transparent);
+    backdrop-filter: blur(6px);
     color: var(--text-body);
     font: inherit;
     cursor: pointer;
 }
-.graph-legend button:hover { color: var(--link); background: color-mix(in srgb, var(--group) 16%, transparent); }
+.graph-legend button:hover { color: var(--link); background: color-mix(in srgb, color-mix(in srgb, var(--group) 18%, var(--page-background)) 82%, transparent); }
 .graph-legend button[aria-current] { font-weight: 600; }
 .graph-legend button[aria-pressed=true] {
     background: color-mix(in srgb, var(--group) 26%, var(--page-background));
     color: var(--control-current);
 }
 .graph-legend svg { flex: none; }
-.graph-legend { position: relative; }
 .graph-more { display: contents; }
 .graph-legend .graph-more-toggle {
-    background: var(--surface-current);
+    background: color-mix(in srgb, var(--page-background) 72%, transparent);
     color: var(--control-rest);
     font-variant-numeric: tabular-nums;
 }
@@ -6165,12 +6184,12 @@ body:has(.image-lightbox[open]) {
 }
 .page-graph.dragging .graph-canvas, .page-graph.dragging .graph-canvas * { cursor: grabbing; }
 .page-graph .graph-pivot {
-    fill: var(--link);
+    /* Only a faint mark of where the view turns, no glow. */
+    fill: var(--text-secondary);
     opacity: 0;
     pointer-events: none;
-    filter: drop-shadow(0 0 4px var(--link));
 }
-.page-graph.steering .graph-pivot { opacity: .75; }
+.page-graph.steering .graph-pivot { opacity: .4; }
 @media (prefers-reduced-motion: no-preference) {
     .page-graph .graph-pivot { transition: opacity .35s ease-out; }
 }
@@ -6197,7 +6216,6 @@ body:has(.image-lightbox[open]) {
 .page-graph [hidden] { display: none; }
 .graph-view button[aria-pressed=true] { color: var(--control-current); background: var(--control-current-fill); }
 .graph-back { position: absolute; top: .6rem; left: .6rem; padding-right: .65rem; }
-.graph-expand { position: absolute; top: .6rem; right: .6rem; }
 .graph-view {
     position: absolute;
     right: .6rem;
@@ -6332,15 +6350,17 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
    accent color nor the keyboard ring when a key (Shift to pan) follows the click. */
 .page-graph .graph-canvas:focus:not(:focus-visible),
 .page-graph .graph-canvas[data-pointer-focus]:focus { outline: none; }
-.graph-dialog .graph-expand { color: var(--control-current); background: var(--control-current-fill); }
-.graph-dialog .graph-expand:hover { color: var(--link); }
+.graph-dialog .graph-expand { color: var(--control-current); }
 @container (max-width: 500px) {
-    .graph-tools .graph-picker.graph-page { flex-basis: 100%; }
+    .graph-tools { flex-wrap: wrap; }
+    .graph-tools .graph-picker.graph-page { flex-basis: calc(100% - 82px); }
+    .graph-tools .graph-picker.graph-page { order: -2; }
+    .graph-tools-end { order: -1; }
     /* Open the lists across the whole toolbar so they never leave the screen. */
     .graph-tools { position: relative; }
     .graph-tools .graph-picker { position: static; }
     .graph-tools .graph-picker-panel { left: 0; right: 0; width: auto; }
-    .graph-tools .graph-picker, .graph-tools select, .graph-tools > button { flex: 1 1 auto; }
+    .graph-tools .graph-picker, .graph-tools select { flex: 1 1 auto; }
     .graph-hint { display: none; }
 }
 
