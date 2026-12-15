@@ -523,8 +523,6 @@
             tagSelect.value = tagFilter;
             const nodes = selectNodes();
             showGroups(nodes, chooseGroup);
-            // The field behind the graph takes on the color of the selected page's group.
-            svg.setAttribute("class", "graph-canvas group-" + current.sectionIndex%8);
             const visible = new Set(nodes);
             // Direct neighbors a tag filter hides take no part in labels or framing.
             const linked = new Set([...current.neighbors].filter(p => visible.has(p)));

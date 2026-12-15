@@ -6160,10 +6160,8 @@ body:has(.image-lightbox[open]) {
     border-radius: 12px;
     touch-action: none;
     cursor: grab;
-    /* A calm, deep field with a faint glow in the color of the selected page's group. */
-    background:
-        radial-gradient(circle at 50% 50%, light-dark(color-mix(in srgb, var(--group, transparent) 6%, transparent), color-mix(in srgb, var(--group, transparent) 12%, transparent)), transparent 58%),
-        radial-gradient(ellipse at center, light-dark(#fdfdff, #131a2c), light-dark(#ffffff, #090c15) 75%);
+    /* A calm, deep field: no star dust, just a soft light in the middle. */
+    background: radial-gradient(ellipse at center, light-dark(#fdfdff, #131a2c), light-dark(#ffffff, #090c15) 75%);
 }
 .page-graph.dragging .graph-canvas, .page-graph.dragging .graph-canvas * { cursor: grabbing; }
 .page-graph .graph-pivot {
