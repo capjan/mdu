@@ -62,6 +62,25 @@ public class SiteGraphTest
         Assert.Contains("class=\"graph-scope\" aria-label=\"Pages shown\"", html);
     }
 
+    [Theory]
+    [InlineData("> ```graph\n> ```\n")]
+    [InlineData("10. List\n\n    ```graph\n    ```\n")]
+    public void GraphInABlockquoteOrListGetsItsData(string block)
+    {
+        using var root = new TemporaryDirectory();
+        var output = Path.Combine(root.Path, "out");
+        File.WriteAllText(Path.Combine(root.Path, "README.md"), "# Home\n\n" + block);
+        var command = new RenderCommand(
+            new GraphBuilder(new DataPreparationVisitor(new MarkdownDocumentReader())),
+            new CountNodesVisitor<MarkdownFile>(), new HtmlRenderer(), new SearchIndexBuilder());
+        Assert.Equal(0, command.Execute(new RenderCommandSettings
+        {
+            RootPath = root.Path, OutputPath = output, SearchPattern = "*.md"
+        }));
+        Assert.Contains("class=\"page-graph\"", File.ReadAllText(Path.Combine(output, "index.html")));
+        Assert.True(File.Exists(Path.Combine(output, "_mdu", "graph.js")));
+    }
+
     private sealed class TemporaryDirectory : IDisposable
     {
         public string Path { get; } = Directory.CreateTempSubdirectory().FullName;

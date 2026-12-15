@@ -6149,6 +6149,7 @@ body:has(.image-lightbox[open]) {
     pointer-events: none;
 }
 .graph-legend > *, .graph-more > * { pointer-events: auto; }
+.graph-legend[hidden] { display: none; }
 
 .graph-legend button {
     display: inline-flex;

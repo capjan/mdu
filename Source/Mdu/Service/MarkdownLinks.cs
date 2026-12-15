@@ -140,8 +140,9 @@ public static partial class MarkdownLinks
     }
 
     // A cheap look for a fence that opens a graph block comes first, so ordinary pages,
-    // even those that mention a "paragraph", are never parsed for it.
-    [GeneratedRegex(@"^ {0,3}(`{3,}|~{3,})[ \t]*graph\b", RegexOptions.Multiline | RegexOptions.IgnoreCase)]
+    // even those that mention a "paragraph", are never parsed for it. It is anchored to
+    // nothing: a fence in a blockquote or a deeper list item opens a graph too.
+    [GeneratedRegex(@"(`{3,}|~{3,})[ \t]*graph\b", RegexOptions.IgnoreCase)]
     private static partial Regex GraphFence();
 
     internal static bool HasGraph(string content) =>

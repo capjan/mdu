@@ -601,7 +601,8 @@
                 const view = snapshot();
                 // World positions are kept relative to the selected page; move the
                 // pivot along so it stays on the same spot of the galaxy.
-                if (page.world) view.focus = view.focus.map((f, i) => f - page.world[i]);
+                // Use the layout positions: a page dragged aside returns to its spot on render.
+                if (page.home && current.home) view.focus = view.focus.map((f, i) => f - (page.home[i] - current.home[i]));
                 // The projection leans toward the selected page; keep the group's middle where it was.
                 const members = pages.filter(p => p.sectionIndex === highlighted && p.group?.isConnected);
                 const middle = () => members.reduce((m, p) => [m[0] + p.x/members.length, m[1] + p.y/members.length], [0, 0]);
@@ -934,6 +935,8 @@
             let distance = 1;
             for (const p of nodes) {
                 p.world = [p.x-current.x, p.y-current.y, p.z-current.z];
+                // The layout position, untouched by dragging, for a move between pages.
+                p.home = [p.x, p.y, p.z];
                 distance = Math.max(distance, 1.8 * Math.hypot(...p.world));
                 p.depthScale = 1;
             }
