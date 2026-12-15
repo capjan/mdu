@@ -1360,7 +1360,8 @@
                 const delta = [(c*dx + tilt*s*dy)*k, up*dy*k, (s*dx - tilt*c*dy)*k];
                 for (let i = 0; i < 3; i++) p.world[i] += delta[i];
                 pulls.delete(p);
-                const reached = new Set([p, current]);
+                const reached = new Set([p]);
+                if (p !== current) reached.add(current);
                 const follow = (q, weight) => {
                     if (!visible.has(q) || reached.has(q)) return false;
                     reached.add(q);
@@ -1430,7 +1431,8 @@
                 const middle = e.button === 1;
                 if (middle) e.preventDefault();
                 e.target.setPointerCapture(e.pointerId);
-                const node = !middle && nodes.find(p => p !== current && p.group.contains(e.target));
+                // Every page can be dragged, the selected one too.
+                const node = !middle && nodes.find(p => p.group.contains(e.target));
                 drag = {id:e.pointerId, yaw, pitch, pan:panning || e.shiftKey || middle,
                     x:e.clientX-x, y:e.clientY-y, node, lastX:e.clientX, lastY:e.clientY,
                     time:performance.now(), vyaw:0, vpitch:0};
