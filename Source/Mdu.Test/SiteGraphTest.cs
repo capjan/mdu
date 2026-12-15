@@ -20,7 +20,7 @@ public class SiteGraphTest
         using var root = new TemporaryDirectory();
         var output = Path.Combine(root.Path, "out");
         File.WriteAllText(Path.Combine(root.Path, "README.md"), "# Home\n");
-        File.WriteAllText(Path.Combine(root.Path, "Other.md"), "# Other\n");
+        File.WriteAllText(Path.Combine(root.Path, "Other.md"), "---\ntags: [Demo]\n---\n\n# Other\n");
         var folder = Directory.CreateDirectory(Path.Combine(root.Path, "Guide")).FullName;
         var nested = Directory.CreateDirectory(Path.Combine(folder, "Details")).FullName;
         File.WriteAllText(Path.Combine(nested, "README.md"), "# Details\n");
@@ -54,7 +54,9 @@ public class SiteGraphTest
         var data = File.ReadAllText(Path.Combine(output, "_mdu", "graph.js"));
         Assert.Contains("\"url\":\"Guide/index.html\",\"links\":[\"index.html\"],\"section\":\"Guide\"", data);
         Assert.Contains("\"url\":\"Guide/Details/index.html\",\"links\":[],\"section\":\"Guide\"", data);
-        Assert.Contains("\"url\":\"Other.html\",\"links\":[],\"section\":null", data);
+        Assert.Contains("\"url\":\"Other.html\",\"links\":[],\"section\":null,\"tags\":[\"Demo\"]", data);
+        Assert.Contains("class=\"graph-tag\" aria-label=\"Show pages with tag\" hidden", html);
+        Assert.Contains("class=\"graph-reach\"", html);
     }
 
     private sealed class TemporaryDirectory : IDisposable

@@ -1,6 +1,6 @@
 # Page graph
 
-Choose a page to highlight its connections. Switch on **Local** to see just that page and its neighbors. Follow the link below the graph to open the selected page.
+Choose a page to highlight its connections. Switch on **Local** to see just that page and the pages around it, and pick how many link steps it reaches. Choose a tag to show only its pages. Follow the link below the graph to open the selected page.
 
 ```graph
 ```
@@ -31,7 +31,9 @@ The legend groups pages by the first folder in their published path. **Site root
 Choose a group in the legend to highlight its pages and connections in either view. Links to other groups stay visible. The view glides to the group until it fills the middle of the graph. Choose another group to switch, or the same one to clear the highlight and glide back to where you were. With the keyboard, Tab to a group and press Enter or Space.
 
 - Click a symbol or use the page picker. The view moves to the page and highlights its links. Neighbor titles appear where space allows. Other pages stay visible in the background. The movement is skipped when your device requests reduced motion. Use **Connected pages** to follow a connection without leaving the graph. Paths distinguish pages with the same title.
-- Choose **Back** to retrace your page selections, one at a time. Each step restores the earlier page, zoom, pan, viewing angle, flat or 3D view and Local setting. This history lasts until you leave or reload the page.
+- On sites with [tags](Tags.md), choose a tag next to the page picker to show only the pages with that tag. The selected page stays visible even without it. Choose **All tags** to show every page again.
+- **Local** shows the selected page and the pages one link step away. Choose 2 or 3 steps next to it to reach further.
+- Choose **Back** to retrace your page selections, one at a time. Each step restores the earlier page, zoom, pan, viewing angle, flat or 3D view, tag, and Local setting. This history lasts until you leave or reload the page.
 - Drag a page to move it. Its connected pages follow on elastic links, so you can pull a cluster apart to see how it hangs together. The layout returns when you choose another page or switch views.
 - Double-click a page to open it.
 - In the flat view, drag the background to pan the whole graph. Scroll over the graph to zoom, or use the zoom buttons. **Fit**, or a double-click on the background, brings all visible pages back into view.
@@ -40,7 +42,7 @@ Choose a group in the legend to highlight its pages and connections in either vi
 
 ## 3D and flat view
 
-Both views group pages into softly colored clouds. Every glowing point represents a page. An outline in the legend identifies the selected section. Colored lines stay within a section, and curved lines connect different sections. Select a page to highlight its direct links. You can also hover over a symbol to trace its links without changing the selection.
+Both views group pages into softly colored clouds. Every glowing point represents a page. An outline in the legend identifies the selected section. Colored lines stay within a section, and curved lines connect different sections. Select a page to highlight its direct links. You can also hover over a symbol to trace its links and show the names of the pages at their ends without changing the selection.
 
 The graph opens in 3D to show how sections connect in space. MDU positions pages along three axes using their folders and links. Nearby symbols appear larger. Select a page to center it and highlight its connections, then drag the background or use the arrow keys to orbit around it. Release a drag with a flick and the galaxy keeps turning until it slows to a stop. Zoom moves toward the selected page. Choose **Fit** after rotating if pages move out of view. **Local** works in both views.
 

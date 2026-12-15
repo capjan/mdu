@@ -105,7 +105,7 @@ public partial class MarkdigVisitor : BaseVisitor
     }
 
     public void WriteGraph() => SiteGraph.Write(_htmlFoundation, _pageOutputs.Select(item =>
-        (item.Page, GetSiteRelativeUrl(item.OutputPath))));
+        (item.Page, GetSiteRelativeUrl(item.OutputPath))), _siteTags);
 
     public void InvalidatePreparedPage(MarkdownFile page) => _preparedPages.Remove(page);
 

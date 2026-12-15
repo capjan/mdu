@@ -763,7 +763,7 @@ public sealed class ServeCommand
         if (changedPages.Length > 0)
         {
             SiteGraph.Write(_renderer, _pages.Values.Select(page => (page,
-                MarkdownLinks.GetRelativeUrl(_outputPath, GetPageOutputPath(page)))));
+                MarkdownLinks.GetRelativeUrl(_outputPath, GetPageOutputPath(page)))), _siteTags);
             foreach (var page in _pages.Values.Where(page => page.HasGraph))
                 affectedPageUrls.Add(PreviewServer.ToUrlPath(_outputPath, GetPageOutputPath(page)));
             _searchIndexBuilder.WriteIndex(_outputPath);

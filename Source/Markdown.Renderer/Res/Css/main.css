@@ -6030,8 +6030,10 @@ body:has(.image-lightbox[open]) {
     cursor: pointer;
 }
 .page-graph select { flex: 1 1 170px; color: var(--text-primary); padding: 0 .4rem; }
+.page-graph select.graph-tag, .page-graph select.graph-reach { flex: 0 1 auto; color: var(--control-rest); }
+.page-graph select.graph-tag:has(option:checked:not([value=""])) { color: var(--control-current); background: var(--control-current-fill); }
 .graph-tools button:hover { color: var(--link); }
-.graph-tools button[aria-pressed=true] { color: var(--control-current); background: var(--control-current-fill); border-color: var(--link); }
+.graph-tools button[aria-pressed=true] { color: var(--control-current); background: var(--control-current-fill); }
 .page-graph > svg {
     display: block;
     width: 100%;
@@ -6164,7 +6166,7 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
     stroke-width: 2;
     opacity: 1;
 }
-.page-graph g:not(.graph-region):hover > text { visibility: visible; }
+.page-graph g:not(.graph-region):hover > text, .page-graph g.traced > text { visibility: visible; }
 .page-graph g.connected .graph-symbol { stroke: var(--link); stroke-width: 2.5; }
 .page-graph stop { stop-color: var(--group); }
 .page-graph .graph-region ellipse { opacity: .21; }
@@ -6184,7 +6186,7 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
     .graph-tools button { padding-inline: 3px; }
 }
 .graph-tools button:disabled { color: var(--control-disabled); cursor: default; }
-.page-graph.exploring:not(.highlighting) > svg g g:not(.selected):not(.connected):not(:hover) { opacity: .48; }
+.page-graph.exploring:not(.highlighting) > svg g g:not(.selected):not(.connected):not(:hover):not(.traced) { opacity: .48; }
 .page-graph.exploring:not(.highlighting) .graph-curve:not(.traced),
 .page-graph.exploring:not(.highlighting) line:not(.connected):not(.traced) { opacity: .08; }
 .page-graph.gliding g.connected text { opacity: 0; }
@@ -6205,8 +6207,8 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
     background: color-mix(in srgb, var(--group) 20%, var(--page-background));
     box-shadow: inset 0 0 0 2px var(--group);
 }
-.page-graph.highlighting g.muted:not(:hover) { opacity: .20; }
-.page-graph.highlighting g.muted.endpoint:not(:hover) { opacity: .62; }
+.page-graph.highlighting g.muted:not(:hover):not(.traced) { opacity: .20; }
+.page-graph.highlighting g.muted.endpoint:not(:hover):not(.traced) { opacity: .62; }
 .page-graph.highlighting line.muted:not(.traced),
 .page-graph.highlighting path.muted:not(.traced) { opacity: .045; }
 .page-graph.highlighting .emphasized:not(.traced):not(.connected) { opacity: .46; }

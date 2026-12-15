@@ -63,6 +63,36 @@
         let current = pages.find(p => p.href.pathname === location.pathname ||
             p.href.pathname === location.pathname + "index.html") || pages[0];
         let nearby = host.dataset.scope === "local";
+        // Local shows the pages up to `reach` link steps away. A tag narrows any view
+        // to its pages, while the selected page always stays visible as the pivot.
+        const reachSelect = host.querySelector(".graph-reach");
+        const tagSelect = host.querySelector(".graph-tag");
+        let reach = 1, tagFilter = "";
+        const tagCounts = new Map();
+        for (const page of pages)
+            for (const tag of page.tags ?? []) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+        if (tagCounts.size) {
+            tagSelect.add(new Option("All tags", ""));
+            for (const [tag, count] of [...tagCounts].sort(([a],[b]) => a.localeCompare(b)))
+                tagSelect.add(new Option(`#${tag} · ${count}`, tag));
+            tagSelect.hidden = false;
+        }
+        function selectNodes() {
+            let chosen = pages;
+            if (nearby) {
+                const seen = new Set([current]);
+                let ring = [current];
+                for (let step = 0; step < reach; step++) {
+                    const next = [];
+                    for (const p of ring) for (const q of p.neighbors)
+                        if (!seen.has(q)) { seen.add(q); next.push(q); }
+                    ring = next;
+                }
+                chosen = [...seen];
+            }
+            if (tagFilter) chosen = chosen.filter(p => p === current || p.tags?.includes(tagFilter));
+            return chosen;
+        }
         // The galaxy opens in 3D. The flat view stays one click away, or `?graph=2d` in the URL.
         let spatial = new URLSearchParams(location.search).get("graph") !== "2d";
         let yaw = .34, pitch = -.3;
@@ -152,7 +182,7 @@
             finish();
             const previous = history.pop();
             if (!previous) return;
-            ({current, nearby, spatial, panning, highlighted, yaw, pitch} = previous);
+            ({current, nearby, spatial, panning, highlighted, yaw, pitch, reach, tagFilter} = previous);
             render(previous);
             if (back.disabled) select.focus({preventScroll:true});
         };
@@ -170,9 +200,14 @@
             updateGesture();
             let cameraX = 0, cameraY = 0;
             local.setAttribute("aria-pressed", nearby);
-            const nodes = nearby ? [current, ...current.neighbors] : pages;
+            reachSelect.hidden = !nearby;
+            reachSelect.value = reach;
+            tagSelect.value = tagFilter;
+            const nodes = selectNodes();
             showGroups(nodes, chooseGroup);
             const visible = new Set(nodes);
+            // Direct neighbors a tag filter hides take no part in labels or framing.
+            const linked = new Set([...current.neighbors].filter(p => visible.has(p)));
             const edges = [];
             nodes.forEach((p, i) => {
                 p.index = i;
@@ -202,7 +237,7 @@
             const outer = [...clusters.values()].filter(group => !group.includes(origin))
                 .sort((a,b) => b.length-a.length);
             if (grouped) {
-                const spacing = 119 * (Math.sqrt(clusters.get(origin.sectionIndex).length) +
+                const spacing = 119 * (Math.sqrt(clusters.get(origin.sectionIndex)?.length ?? 0) +
                     Math.sqrt(outer[0].length) + 2);
                 for (const members of clusters.values()) {
                     const rank = outer.indexOf(members);
@@ -286,12 +321,15 @@
                 p.label = element("text", group, {y:26, "text-anchor":"middle"});
                 p.label.textContent = p.title;
                 p.halfWidth = p.label.getComputedTextLength()/2 + 5;
+                // Hovering lights up a page's links and names the pages at their ends.
                 group.onpointerenter = () => {
                     if (drag?.id != null) return;
                     for (const line of p.incident) line.classList.add("traced");
+                    for (const q of p.neighbors) if (visible.has(q)) q.group.classList.add("traced");
                 };
                 group.onpointerleave = () => {
                     for (const line of p.incident) line.classList.remove("traced");
+                    for (const q of p.neighbors) q.group?.classList.remove("traced");
                 };
                 group.onclick = () => {
                     if (drag?.moved) return;
@@ -306,7 +344,7 @@
                 a.incident.push(lines[i]);
                 b.incident.push(lines[i]);
             });
-            for (const neighbor of current.neighbors) layer.append(neighbor.group);
+            for (const neighbor of linked) layer.append(neighbor.group);
             layer.append(current.label.parentNode);
             function highlight() {
                 const active = highlighted !== null;
@@ -571,7 +609,7 @@
                 draw();
             };
             fit.onclick();
-            snapshot = () => ({current, nearby, spatial, panning, highlighted, yaw, pitch, cameraX, cameraY,
+            snapshot = () => ({current, nearby, spatial, panning, highlighted, yaw, pitch, reach, tagFilter, cameraX, cameraY,
                 zoom, x, y, width, height, fitted, bounds});
             if (previous) {
                 ({cameraX, cameraY, zoom, x, y, width, height, fitted, bounds} = previous);
@@ -582,7 +620,7 @@
                 // section layout across visits, so the surrounding pages stay familiar.
                 if (!nearby) {
                     let rx = 1, ry = 1;
-                    for (const p of current.neighbors) {
+                    for (const p of linked) {
                         rx = Math.max(rx, Math.abs(p.x));
                         ry = Math.max(ry, Math.abs(p.y));
                     }
@@ -705,7 +743,7 @@
                     caption.setAttribute("transform", `translate(${left} ${top}) scale(${1/zoom})`);
                     caption.style.visibility = show ? "visible" : "hidden";
                 }
-                for (const p of new Set([current, ...current.neighbors, ...nodes])) {
+                for (const p of new Set([current, ...linked, ...nodes])) {
                     const left = p.x*zoom+x, top = p.y*zoom+y;
                     const important = p === current || current.neighbors.has(p);
                     const gap = Math.max(19, Math.ceil(12 + 7*p.markerScale));
@@ -839,6 +877,7 @@
             svg.onpointerdown = e => {
                 finish();
                 for (const line of lines) line.classList.remove("traced");
+                for (const p of nodes) p.group.classList.remove("traced");
                 // The middle button always moves the view, as in 3D tools, and
                 // must not start the browser's own autoscroll.
                 const middle = e.button === 1;
@@ -910,6 +949,8 @@
         }
         select.onchange = () => visit(byUrl.get(select.value));
         local.onclick = () => { nearby = !nearby; render(); };
+        reachSelect.onchange = () => { reach = Number(reachSelect.value); render(); };
+        tagSelect.onchange = () => { tagFilter = tagSelect.value; render(); };
         depth.onclick = () => {
             finish();
             const from = {zoom, x, y, morph};

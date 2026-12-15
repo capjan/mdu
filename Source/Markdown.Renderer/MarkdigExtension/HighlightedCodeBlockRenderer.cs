@@ -43,7 +43,13 @@ public class HighlightedCodeBlockRenderer : HtmlObjectRenderer<CodeBlock>
           <div class="graph-tools">
               <button type="button" class="graph-back" aria-label="Back to previous graph view" title="Back to previous graph view" disabled>Back</button>
               <select aria-label="Explore page"></select>
-              <button type="button" aria-pressed="false" title="Show direct neighbors">Local</button>
+              <select class="graph-tag" aria-label="Show pages with tag" hidden></select>
+              <button type="button" aria-pressed="false" title="Show the pages around the selected one">Local</button>
+              <select class="graph-reach" aria-label="Link steps around the selected page" hidden>
+                  <option value="1">1 step</option>
+                  <option value="2">2 steps</option>
+                  <option value="3">3 steps</option>
+              </select>
               <button type="button" class="graph-depth" aria-pressed="false" title="Lay the graph flat">Flat</button>
               <button type="button" class="graph-pan" aria-pressed="false" title="Drag to pan instead of orbit" hidden>Pan</button>
               <button type="button" aria-label="Zoom out">−</button>
