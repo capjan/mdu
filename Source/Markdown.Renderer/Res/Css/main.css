@@ -6356,8 +6356,7 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
    accent color nor the keyboard ring when a key (Shift to pan) follows the click. */
 .page-graph .graph-canvas:focus:not(:focus-visible),
 .page-graph .graph-canvas[data-pointer-focus]:focus { outline: none; }
-.graph-dialog .graph-expand { color: var(--control-current); background: var(--control-current-fill); }
-.graph-dialog .graph-expand:hover { color: var(--link); }
+/* In fullscreen the button keeps its quiet look; its inward arrows say it shrinks the graph. */
 @container (max-width: 500px) {
     .graph-tools { flex-wrap: wrap; }
     .graph-tools .graph-picker.graph-page { flex-basis: calc(100% - 44px); }
