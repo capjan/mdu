@@ -28,7 +28,7 @@ The optional line accepts exactly `scope: site` (the default) or `scope: local`.
 
 The legend groups pages by the first folder in their published path. **Site root** covers pages outside those folders. Each entry shows a color, symbol, and count of visible pages. The picker includes paths so you can also identify groups by name. Colors and symbols repeat on sites with many sections. A ring marks the selected page.
 
-Choose a group in the legend to highlight its pages and connections in either view. Links to other groups stay visible. Choose another group to switch, or the same one to clear the highlight. The camera stays in place. With the keyboard, Tab to a group and press Enter or Space.
+Choose a group in the legend to highlight its pages and connections in either view. Links to other groups stay visible. The view glides to the group until it fills the middle of the graph. Choose another group to switch, or the same one to clear the highlight and glide back to where you were. With the keyboard, Tab to a group and press Enter or Space.
 
 - Click a symbol or use the page picker. The view moves to the page and highlights its links. Neighbor titles appear where space allows. Other pages stay visible in the background. The movement is skipped when your device requests reduced motion. Use **Connected pages** to follow a connection without leaving the graph. Paths distinguish pages with the same title.
 - Choose **Back** to retrace your page selections, one at a time. Each step restores the earlier page, zoom, pan, viewing angle, flat or 3D view and Local setting. This history lasts until you leave or reload the page.

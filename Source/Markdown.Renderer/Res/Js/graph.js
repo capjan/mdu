@@ -29,7 +29,7 @@
                 class:"graph-symbol group-" + (index % 8)});
         }
         let highlighted = null;
-        function showGroups(nodes, highlight) {
+        function showGroups(nodes, choose) {
             legend.replaceChildren();
             const counts = new Map();
             for (const p of nodes) counts.set(p.sectionIndex, (counts.get(p.sectionIndex) || 0) + 1);
@@ -42,10 +42,7 @@
                 item.type = "button";
                 item.dataset.index = index;
                 item.setAttribute("aria-label", (section ?? "Site root") + ", " + counts.get(index) + (counts.get(index) === 1 ? " page" : " pages"));
-                item.onclick = () => {
-                    highlighted = highlighted === index ? null : index;
-                    highlight();
-                };
+                item.onclick = () => choose(index);
                 const icon = element("svg", item, {viewBox:"-10 -10 20 20", width:15, height:15, "aria-hidden":true});
                 marker(icon, index);
                 item.append(section ?? "Site root");
@@ -174,7 +171,7 @@
             let cameraX = 0, cameraY = 0;
             local.setAttribute("aria-pressed", nearby);
             const nodes = nearby ? [current, ...current.neighbors] : pages;
-            showGroups(nodes, highlight);
+            showGroups(nodes, chooseGroup);
             const visible = new Set(nodes);
             const edges = [];
             nodes.forEach((p, i) => {
@@ -331,6 +328,72 @@
                 });
             }
             highlight();
+            // Choosing a group glides the camera until the group fills the middle of the
+            // view. Clearing it glides back to where the reader was before.
+            let framedFrom = null;
+            function chooseGroup(index) {
+                finish();
+                highlighted = highlighted === index ? null : index;
+                highlight();
+                if (highlighted === null) {
+                    if (framedFrom) moveCamera(framedFrom);
+                    framedFrom = null;
+                    return;
+                }
+                framedFrom ??= {cameraX, cameraY, zoom};
+                const members = nodes.filter(p => p.sectionIndex === index);
+                const measure = () => {
+                    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+                    for (const p of members) {
+                        x1 = Math.min(x1, p.x); x2 = Math.max(x2, p.x);
+                        y1 = Math.min(y1, p.y); y2 = Math.max(y2, p.y);
+                    }
+                    return {cx:(x1+x2)/2, cy:(y1+y2)/2, w:x2-x1, h:y2-y1};
+                };
+                const start = {cameraX, cameraY, zoom};
+                const box = measure();
+                const target = {zoom: Math.max(fitted*.8, Math.min(fitted*3,
+                    (width*.55)/Math.max(box.w, 1), (height*.55)/Math.max(box.h, 1)))};
+                // Perspective and the spacing between sections make the shift uneven
+                // in 3D, so refine it against the projected result a few times.
+                for (let pass = 0; pass < 6; pass++) {
+                    const now = pass ? measure() : box;
+                    const dx = (width/2-x)/target.zoom - now.cx, dy = (height/2-y)/target.zoom - now.cy;
+                    if (pass && Math.hypot(dx, dy)*target.zoom < 2) break;
+                    cameraX += dx;
+                    cameraY += dy;
+                    project();
+                }
+                ({cameraX:target.cameraX, cameraY:target.cameraY} = {cameraX, cameraY});
+                ({cameraX, cameraY} = start);
+                project();
+                moveCamera(target);
+            }
+            function moveCamera(to) {
+                const from = {cameraX, cameraY, zoom};
+                let frame;
+                finish = () => {
+                    cancelAnimationFrame(frame);
+                    finish = () => {};
+                    ({cameraX, cameraY, zoom} = to);
+                    project();
+                    draw();
+                };
+                if (reduced.matches) return finish();
+                const since = performance.now();
+                function tick(now) {
+                    const t = Math.min(1, Math.max(0, now-since)/620);
+                    if (t >= 1) return finish();
+                    const ease = 1-(1-t)**3;
+                    cameraX = from.cameraX + (to.cameraX-from.cameraX)*ease;
+                    cameraY = from.cameraY + (to.cameraY-from.cameraY)*ease;
+                    zoom = from.zoom*(to.zoom/from.zoom)**ease;
+                    project();
+                    draw();
+                    frame = requestAnimationFrame(tick);
+                }
+                frame = requestAnimationFrame(tick);
+            }
             // Keep the simulated positions in world space. Project around the selected
             // page with a camera beyond the bounding sphere, even at a half turn.
             let distance = 1;
