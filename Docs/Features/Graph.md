@@ -1,6 +1,6 @@
 # Page graph
 
-Choose a page to highlight its connections. Switch on **Local** to see just that page and the pages around it, and pick how many link steps it reaches. Choose a tag to show only its pages. Follow the link below the graph to open the selected page.
+Choose a page to highlight its connections. Switch **Whole site** to **Neighbors** to see just that page and the pages around it. Choose a tag to show only its pages. Follow the link below the graph to open the selected page.
 
 ```graph
 ```
@@ -32,21 +32,21 @@ Choose a group in the legend to highlight its pages and connections in either vi
 
 - Click a symbol or use the page picker. The view moves to the page and highlights its links. Neighbor titles appear where space allows. Other pages stay visible in the background. The movement is skipped when your device requests reduced motion. Use **Connected pages** to follow a connection without leaving the graph. Paths distinguish pages with the same title.
 - On sites with [tags](Tags.md), choose a tag next to the page picker to show only the pages with that tag. If the selected page lacks the tag, the best connected page with it is selected instead, and **Back** returns to the earlier one. Choose **All tags** to show every page again.
-- **Local** shows the selected page and the pages one link step away. Choose 2 or 3 steps next to it to reach further.
-- Choose **Back** to retrace your page selections, one at a time. Each step restores the earlier page, zoom, pan, viewing angle, flat or 3D view, tag, and Local setting. This history lasts until you leave or reload the page.
+- The menu next to the page picker sets how much of the site appears. **Whole site** shows every page. **Neighbors** shows the selected page and the pages one link step away, and **2 steps away** or **3 steps away** reach further.
+- Choose **Back** to retrace your page selections, one at a time. Each step restores the earlier page, zoom, pan, viewing angle, flat or 3D view, tag, and how much of the site appears. This history lasts until you leave or reload the page.
 - Drag a page to move it. Its connected pages follow on elastic links, so you can pull a cluster apart to see how it hangs together. The layout returns when you choose another page or switch views.
 - Double-click a page to open it.
-- In the flat view, drag the background to pan the whole graph. Scroll over the graph to zoom, or use the zoom buttons. **Fit**, or a double-click on the background, brings all visible pages back into view.
-- Choose **Enter fullscreen** to fill the window. Press Escape or choose **Exit fullscreen** to return. Your selection, Local setting, and view carry over between sizes.
+- In the flat view, drag the background to pan the whole graph. Scroll over the graph to zoom, or use **+** and **−** in the corner of the graph. **Fit** below them, or a double-click on the background, brings all visible pages back into view.
+- **Back** appears in the top corner of the graph once you have explored. Choose **Enter fullscreen** in the opposite corner to fill the window. Press Escape or choose **Exit fullscreen** to return. Your selection and view carry over between sizes.
 - With keyboard focus on the graph, use the arrow keys to orbit in 3D or pan in the flat view and + or − to zoom. Tab to the link below to open the selection.
 
 ## 3D and flat view
 
 Both views group pages into softly colored clouds. Every glowing point represents a page. An outline in the legend identifies the selected section. Colored lines stay within a section, and curved lines connect different sections. Select a page to highlight its direct links. You can also hover over a symbol to trace its links and show the names of the pages at their ends without changing the selection.
 
-The graph opens in 3D to show how sections connect in space. MDU positions pages along three axes using their folders and links. Nearby symbols appear larger. Select a page to center it and highlight its connections, then drag the background or use the arrow keys to orbit around it. Release a drag with a flick and the galaxy keeps turning until it slows to a stop. Zoom moves toward the selected page. Choose **Fit** after rotating if pages move out of view. **Local** works in both views.
+The graph opens in 3D to show how sections connect in space. MDU positions pages along three axes using their folders and links. Nearby symbols appear larger. Select a page to center it and highlight its connections, then drag the background or use the arrow keys to orbit around it. Release a drag with a flick and the galaxy keeps turning until it slows to a stop. Zoom moves toward the selected page. Choose **Fit** after rotating if pages move out of view. **Neighbors** and the step settings work in both views.
 
-Hold Shift while dragging or using the arrow keys to pan in 3D, or drag with the middle mouse button. The middle button pans in the flat view too, even over a page. On a touchscreen, turn on **Pan** and drag. The toggle works with a mouse and keyboard too. Turn it off to orbit again. **Fit** recenters the camera.
+Hold Shift while dragging or using the arrow keys to pan in 3D, or drag with the middle mouse button. The middle button pans in the flat view too, even over a page. On a touchscreen, turn on **Pan** above the zoom buttons and drag. The toggle works with a mouse and keyboard too. Turn it off to orbit again. **Fit** recenters the camera.
 
 Choose **Flat** for a calm overview in which nothing overlaps and every label stays readable. The galaxy tilts down into a flat map, and choosing **Flat** again tilts it back up. To share a link that starts flat, append `?graph=2d` to the page URL before any fragment, for example `Guide.html?graph=2d`. This opens every graph on that page in the flat view.
 
@@ -54,6 +54,6 @@ Choose **Flat** for a calm overview in which nothing overlaps and every label st
 
 MDU builds the graph from site Markdown pages and relative Markdown links, including links to folders with a README. A line connects two pages if either links to the other. Repeated links and fragments share one connection. Self-links, images, external URLs, generated navigation and missing targets add no lines. Pages without connections still appear in the site view.
 
-The interactive view needs JavaScript and the local assets from `mdu render` or `mdu serve`. Dense graphs hide overlapping labels. Try the picker and Local view to explore large sites.
+The interactive view needs JavaScript and the local assets from `mdu render` or `mdu serve`. Dense graphs hide overlapping labels. Try the picker and **Neighbors** to explore large sites.
 
 See also [Navigation](Navigation.md) and [Tags](Tags.md).

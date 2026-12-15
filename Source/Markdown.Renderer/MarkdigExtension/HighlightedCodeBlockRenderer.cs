@@ -38,32 +38,33 @@ public class HighlightedCodeBlockRenderer : HtmlObjectRenderer<CodeBlock>
       _ => null
   };
 
+  // A slim bar chooses what to show. Controls that only move the view float on the graph, as on a map.
   private static string Graph(string scope) => $"""
       <section class="page-graph" data-scope="{scope}" aria-label="Page graph">
           <div class="graph-tools">
-              <button type="button" class="graph-back" aria-label="Back to previous graph view" title="Back to previous graph view" disabled>Back</button>
-              <select aria-label="Explore page"></select>
-              <select class="graph-tag" aria-label="Show pages with tag" hidden></select>
-              <button type="button" aria-pressed="false" title="Show the pages around the selected one">Local</button>
-              <select class="graph-reach" aria-label="Link steps around the selected page" hidden>
-                  <option value="1">1 step</option>
-                  <option value="2">2 steps</option>
-                  <option value="3">3 steps</option>
+              <select class="graph-page" aria-label="Explore page"></select>
+              <select class="graph-scope" aria-label="Pages shown">
+                  <option value="site">Whole site</option>
+                  <option value="1">Neighbors</option>
+                  <option value="2">2 steps away</option>
+                  <option value="3">3 steps away</option>
               </select>
+              <select class="graph-tag" aria-label="Show pages with tag" hidden></select>
               <button type="button" class="graph-depth" aria-pressed="false" title="Lay the graph flat">Flat</button>
-              <button type="button" class="graph-pan" aria-pressed="false" title="Drag to pan instead of orbit" hidden>Pan</button>
-              <button type="button" aria-label="Zoom out">−</button>
-              <button type="button" aria-label="Zoom in">+</button>
-              <button type="button" aria-label="Fit graph">Fit</button>
-              <button type="button" aria-label="Enter fullscreen" title="Enter fullscreen" aria-haspopup="dialog" class="graph-expand">
-                  <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/>
-                  </svg>
-              </button>
           </div>
           <div class="graph-legend" role="group" aria-label="Page groups"></div>
-          <div class="graph-hint"></div>
-          <svg tabindex="0" role="img" aria-label="Page connections. Use arrow keys to pan and plus or minus to zoom. Select a page above to explore it."></svg>
+          <div class="graph-stage">
+              <svg class="graph-canvas" tabindex="0" role="img" aria-label="Page connections. Use arrow keys to pan and plus or minus to zoom. Select a page above to explore it."></svg>
+              <button type="button" class="graph-back graph-float" aria-label="Back to previous graph view" title="Back to previous graph view" hidden><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg><span>Back</span></button>
+              <button type="button" aria-label="Enter fullscreen" title="Enter fullscreen" aria-haspopup="dialog" class="graph-expand graph-float"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg></button>
+              <div class="graph-view" role="group" aria-label="View">
+                  <button type="button" class="graph-pan" aria-pressed="false" title="Drag to pan instead of orbit" aria-label="Pan" hidden><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v16M2 10h16M7 5l3-3 3 3M7 15l3 3 3-3M5 7l-3 3 3 3M15 7l3 3-3 3"/></svg></button>
+                  <button type="button" class="graph-zoom-in" aria-label="Zoom in" title="Zoom in"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+                  <button type="button" class="graph-zoom-out" aria-label="Zoom out" title="Zoom out"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+                  <button type="button" class="graph-fit" aria-label="Fit graph" title="Fit graph"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V3h4m6 0h4v4m0 6v4h-4m-6 0H3v-4"/></svg></button>
+              </div>
+              <div class="graph-hint" aria-hidden="true"></div>
+          </div>
           <div class="graph-detail" aria-live="polite">Page graph requires JavaScript and site data.</div>
       </section>
       """;

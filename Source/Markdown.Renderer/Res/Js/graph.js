@@ -4,10 +4,12 @@
     document.querySelectorAll(".page-graph").forEach(mount);
 
     function mount(host, instance) {
-        const svg = host.querySelector(":scope > svg");
-        const select = host.querySelector("select");
+        const svg = host.querySelector(".graph-canvas");
+        const select = host.querySelector(".graph-page");
         const detail = host.querySelector(".graph-detail");
-        const [back, local, depth, pan, minus, plus, fit, expand] = host.querySelectorAll("button");
+        const control = name => host.querySelector(".graph-" + name);
+        const [back, depth, pan, minus, plus, fit, expand] =
+            ["back", "depth", "pan", "zoom-out", "zoom-in", "fit", "expand"].map(control);
         const pages = window.mduGraph.map(page => ({
             ...page, href: new URL(page.url, root), neighbors: new Set()
         }));
@@ -65,7 +67,7 @@
         let nearby = host.dataset.scope === "local";
         // Local shows the pages up to `reach` link steps away. A tag narrows any view
         // to its pages, while the selected page always stays visible as the pivot.
-        const reachSelect = host.querySelector(".graph-reach");
+        const scopeSelect = host.querySelector(".graph-scope");
         const tagSelect = host.querySelector(".graph-tag");
         let reach = 1, tagFilter = "";
         const tagCounts = new Map();
@@ -105,11 +107,15 @@
             pan.setAttribute("aria-pressed", panning);
             const action = spatial && !panning ? "orbit" : "pan";
             const shortcut = spatial ? panning ? "Turn off Pan to orbit." : "Shift, the middle button or Pan moves the view." : "";
+            // A short hint rests on the graph until the first interaction; the full
+            // instructions stay in the canvas label for assistive technology.
             host.querySelector(".graph-hint").textContent =
-                `Drag the background to ${action}. ${shortcut} Drag a page to move it, double-click to open it. Scroll to zoom.`;
-            svg.setAttribute("aria-label", `Page connections. Arrow keys ${action}. ${shortcut} Plus and minus zoom.`);
+                `Drag to ${action} · drag a page to move it · double-click to open`;
+            svg.setAttribute("aria-label", `Page connections. Arrow keys ${action}. ${shortcut} Plus and minus zoom. Drag a page to move it, double-click to open it.`);
         }
         pan.onclick = () => { panning = !panning; updateGesture(); };
+        for (const type of ["pointerdown", "wheel", "keydown"])
+            svg.addEventListener(type, () => host.classList.add("graph-used"), {once:true});
         let zoom, x, y, drag;
         // A modal keeps the graph usable in browsers without the Fullscreen API.
         const spacer = document.createElement("div");
@@ -184,7 +190,7 @@
             if (!previous) return;
             ({current, nearby, spatial, panning, highlighted, yaw, pitch, reach, tagFilter} = previous);
             render(previous);
-            if (back.disabled) select.focus({preventScroll:true});
+            if (back.hidden) select.focus({preventScroll:true});
         };
         reduced.addEventListener("change", () => { if (reduced.matches) finish(); });
         function render(previous = null, start = null, from = null) {
@@ -192,16 +198,14 @@
             stopSettle();
             morph = spatial ? 1 : 0;
             swing = 0;
-            back.disabled = history.length === 0;
+            back.hidden = history.length === 0;
             host.classList.toggle("exploring", history.length > 0);
             select.value = current.url;
             depth.setAttribute("aria-pressed", !spatial);
             host.classList.toggle("spatial", spatial);
             updateGesture();
             let cameraX = 0, cameraY = 0;
-            local.setAttribute("aria-pressed", nearby);
-            reachSelect.hidden = !nearby;
-            reachSelect.value = reach;
+            scopeSelect.value = nearby ? String(reach) : "site";
             tagSelect.value = tagFilter;
             const nodes = selectNodes();
             showGroups(nodes, chooseGroup);
@@ -948,8 +952,11 @@
             q.dy -= dy;
         }
         select.onchange = () => visit(byUrl.get(select.value));
-        local.onclick = () => { nearby = !nearby; render(); };
-        reachSelect.onchange = () => { reach = Number(reachSelect.value); render(); };
+        scopeSelect.onchange = () => {
+            nearby = scopeSelect.value !== "site";
+            if (nearby) reach = Number(scopeSelect.value);
+            render();
+        };
         // The count on a tag matches what appears: if the selected page lacks the tag,
         // the best connected page with it becomes the pivot. Back returns to the old one.
         tagSelect.onchange = () => {

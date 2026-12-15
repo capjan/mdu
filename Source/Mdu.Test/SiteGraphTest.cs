@@ -56,7 +56,7 @@ public class SiteGraphTest
         Assert.Contains("\"url\":\"Guide/Details/index.html\",\"links\":[],\"section\":\"Guide\"", data);
         Assert.Contains("\"url\":\"Other.html\",\"links\":[],\"section\":null,\"tags\":[\"Demo\"]", data);
         Assert.Contains("class=\"graph-tag\" aria-label=\"Show pages with tag\" hidden", html);
-        Assert.Contains("class=\"graph-reach\"", html);
+        Assert.Contains("class=\"graph-scope\" aria-label=\"Pages shown\"", html);
     }
 
     private sealed class TemporaryDirectory : IDisposable
