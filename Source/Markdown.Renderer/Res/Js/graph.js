@@ -1003,13 +1003,16 @@
                         const side = p.halfWidth + 14;
                         choices.push([side,0], [-side,0], [0,34], [0,-34]);
                     }
-                    const offset = choices.find(([dx,dy]) => reserve(left+dx, top+dy, p.halfWidth, important ? 10 : 11, false));
+                    // Name the selected page, its neighbors and the hubs of the site; the
+                    // other names appear on hover, so the picture stays calm.
+                    const named = important || p.neighbors.size >= 6;
+                    const offset = named && choices.find(([dx,dy]) => reserve(left+dx, top+dy, p.halfWidth, important ? 10 : 11, false));
                     if (!offset && p === current) reserve(left, top+22, p.halfWidth, 9, true);
                     p.label.setAttribute("x", offset?.[0] ?? 0);
                     p.label.setAttribute("y", (offset?.[1] ?? 22)+4);
                     p.hit.setAttribute("r", 12/zoom);
                     const size = p === current ? 1.15 : .65 + Math.min(.38, p.neighbors.size * .04);
-                    p.halo.setAttribute("r", (p === current ? 48 : 25*size*p.markerScale)/zoom);
+                    p.halo.setAttribute("r", (p === current ? 34 : 15*size*p.markerScale)/zoom);
                     p.core.setAttribute("r", 2.8*size*p.markerScale/zoom);
                     p.dot.setAttribute("transform", `scale(${size*p.markerScale/zoom})`);
                     if (p === current) p.ring.setAttribute("transform", `scale(${1/zoom})`);
