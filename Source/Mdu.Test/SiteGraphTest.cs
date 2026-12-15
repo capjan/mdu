@@ -45,7 +45,8 @@ public class SiteGraphTest
         }
         Assert.Contains($"data-scope=\"{scope}\"", html);
         Assert.Contains("../_mdu/js/page-graph.js", html);
-        Assert.Contains("class=\"graph-depth\" aria-pressed=\"false\"", html);
+        Assert.Contains("class=\"graph-corner\" role=\"group\" aria-label=\"Display\"", html);
+        Assert.Contains("class=\"graph-depth graph-float\" aria-pressed=\"false\"", html);
         Assert.Contains("aria-label=\"Back to previous graph view\"", html);
         Assert.Contains("class=\"graph-pan\" aria-pressed=\"false\"", html);
         Assert.Contains("class=\"graph-count\" aria-hidden=\"true\"", html);

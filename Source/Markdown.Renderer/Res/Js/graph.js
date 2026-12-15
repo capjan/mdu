@@ -31,7 +31,7 @@
         root.className = "graph-scope-menu";
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "graph-scope-button";
+        button.className = "graph-scope-button graph-float";
         button.setAttribute("aria-haspopup", "listbox");
         button.setAttribute("aria-expanded", "false");
         const list = document.createElement("ul");

@@ -6019,17 +6019,6 @@ body:has(.image-lightbox[open]) {
     color: var(--text-secondary);
 }
 .graph-tools { flex-wrap: nowrap; padding-bottom: .6rem; }
-.graph-tools-end { display: flex; gap: 2px; margin-left: auto; }
-/* The view switches sit as quiet icons at the end of the bar. */
-.graph-tools-end button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    padding: 0;
-    background: transparent;
-}
-.graph-tools-end button:hover { background: var(--hover-background); color: var(--control-current); }
 .graph-detail { padding-top: .6rem; }
 .page-graph select, .graph-tools button {
     min-height: 34px;
@@ -6070,19 +6059,13 @@ body:has(.image-lightbox[open]) {
 .graph-tag .graph-picker-panel { left: auto; right: 0; }
 /* Scope: an icon that says how far the graph reaches; its list names the choices. */
 .graph-scope-menu { position: relative; flex: none; }
-.graph-tools .graph-scope-button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    padding: 0;
-}
-.graph-scope-menu.narrowed .graph-scope-button { color: var(--control-current); background-color: var(--control-current-fill); }
+.graph-scope-menu.narrowed .graph-scope-button { color: var(--control-current); background: var(--control-current-fill); }
 .graph-scope-list {
+    /* Opens to the left, into the graph, so it never leaves the edge. */
     position: absolute;
     z-index: 30;
-    top: calc(100% + 6px);
-    left: 0;
+    top: 0;
+    right: calc(100% + 6px);
     min-width: 180px;
     margin: 0;
     padding: .4rem;
@@ -6261,7 +6244,16 @@ body:has(.image-lightbox[open]) {
    where the hint has faded by then, so nothing else moves when it shows. */
 .graph-back { position: absolute; bottom: 1.9rem; left: .5rem; z-index: 3; max-width: min(240px, 45%); padding-right: .65rem; }
 .graph-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.graph-expand { position: absolute; top: .6rem; right: .6rem; }
+.graph-corner {
+    position: absolute;
+    z-index: 4;
+    top: .6rem;
+    right: .6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.graph-corner button[aria-pressed=true] { color: var(--control-current); background: var(--control-current-fill); }
 .graph-view {
     position: absolute;
     right: .6rem;
@@ -6403,9 +6395,7 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
 /* In fullscreen the button keeps its quiet look; its inward arrows say it shrinks the graph. */
 @container (max-width: 500px) {
     .graph-tools { flex-wrap: wrap; }
-    .graph-tools .graph-picker.graph-page { flex-basis: calc(100% - 44px); }
-    .graph-tools .graph-picker.graph-page { order: -2; }
-    .graph-tools-end { order: -1; }
+    .graph-tools .graph-picker.graph-page { flex-basis: 100%; }
     /* Open the lists across the whole toolbar so they never leave the screen. */
     .graph-tools { position: relative; }
     .graph-tools .graph-picker { position: static; }
