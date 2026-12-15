@@ -6253,7 +6253,9 @@ body:has(.image-lightbox[open]) {
     flex-direction: column;
     gap: 2px;
 }
-.graph-corner button[aria-pressed=true] { color: var(--control-current); background: var(--control-current-fill); }
+.graph-corner .graph-scope-button[aria-pressed=true] { color: var(--control-current); background: var(--control-current-fill); }
+/* 2D or 3D in short type; it names the view the button switches to, so it needs no pressed tone. */
+.graph-corner .graph-depth { font-size: .72rem; font-weight: 650; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
 .graph-view {
     position: absolute;
     right: .6rem;

@@ -50,7 +50,7 @@ The graph opens in 3D to show how sections connect in space. MDU positions pages
 
 Hold Shift while dragging or using the arrow keys to pan in 3D, or drag with the middle mouse button. The middle button pans in the flat view too, even over a page. On a touchscreen, turn on **Pan** above the zoom buttons and drag. The toggle works with a mouse and keyboard too. Turn it off to orbit again. The galaxy always turns around the middle of the view: panning carries the pivot along, and a faint dot marks it while you turn or pan. Choosing a page or a group moves the pivot there, and **Fit** returns it to the selected page.
 
-Choose **Flat**, the layered icon under the ring icon in the top corner of the graph, for a calm overview in which nothing overlaps and every label stays readable. The galaxy tilts down into a flat map, and choosing **Flat** again tilts it back up. To share a link that starts flat, append `?graph=2d` to the page URL before any fragment, for example `Guide.html?graph=2d`. This opens every graph on that page in the flat view.
+Choose **2D**, under the ring icon in the top corner of the graph, for a calm overview in which nothing overlaps and every label stays readable. The galaxy tilts down into a flat map, and choosing **3D**, the same button, tilts it back up. To share a link that starts flat, append `?graph=2d` to the page URL before any fragment, for example `Guide.html?graph=2d`. This opens every graph on that page in the flat view.
 
 ## What appears
 

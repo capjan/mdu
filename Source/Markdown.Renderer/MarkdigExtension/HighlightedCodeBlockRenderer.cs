@@ -58,7 +58,7 @@ public class HighlightedCodeBlockRenderer : HtmlObjectRenderer<CodeBlock>
                       <option value="2">2 steps away</option>
                       <option value="3">3 steps away</option>
                   </select>
-                  <button type="button" class="graph-depth graph-float" aria-pressed="false" aria-label="Flat" title="Lay the graph flat"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5 17.5 9 10 13.5 2.5 9Z"/><path d="m2.5 12.5 7.5 4.5 7.5-4.5"/></svg></button>
+                  <button type="button" class="graph-depth graph-float" aria-label="Switch to 2D" title="Lay the graph flat">2D</button>
               </div>
               <div class="graph-legend" role="group" aria-label="Page groups"></div>
               <div class="graph-view" role="group" aria-label="View">

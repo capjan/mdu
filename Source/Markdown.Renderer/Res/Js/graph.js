@@ -638,7 +638,10 @@
             // Back takes the hint's place, so the hint leaves for good once there is a way back.
             if (history.length) host.classList.add("graph-used");
             select.value = current.url;
-            depth.setAttribute("aria-pressed", !spatial);
+            // The button names the view it switches to, as map apps do.
+            depth.textContent = spatial ? "2D" : "3D";
+            depth.title = spatial ? "Lay the graph flat" : "Tilt the graph up into 3D";
+            depth.setAttribute("aria-label", spatial ? "Switch to 2D" : "Switch to 3D");
             host.classList.toggle("spatial", spatial);
             updateGesture();
             // The point the 3D view orbits, in world space. Panning moves it, so the
