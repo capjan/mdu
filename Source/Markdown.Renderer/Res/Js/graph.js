@@ -66,7 +66,8 @@
         let current = pages.find(p => p.href.pathname === location.pathname ||
             p.href.pathname === location.pathname + "index.html") || pages[0];
         let nearby = host.dataset.scope === "local";
-        let spatial = new URLSearchParams(location.search).get("graph") === "3d";
+        // The galaxy opens in 3D. The flat view stays one click away, or `?graph=2d` in the URL.
+        let spatial = new URLSearchParams(location.search).get("graph") !== "2d";
         let yaw = .34, pitch = -.3;
         // 0 is the flat view and 1 the full perspective; values between morph the two.
         let morph = spatial ? 1 : 0, swing = 0;
@@ -167,7 +168,7 @@
             back.disabled = history.length === 0;
             host.classList.toggle("exploring", history.length > 0);
             select.value = current.url;
-            depth.setAttribute("aria-pressed", spatial);
+            depth.setAttribute("aria-pressed", !spatial);
             host.classList.toggle("spatial", spatial);
             updateGesture();
             let cameraX = 0, cameraY = 0;

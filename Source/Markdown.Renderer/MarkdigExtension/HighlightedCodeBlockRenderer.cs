@@ -44,7 +44,7 @@ public class HighlightedCodeBlockRenderer : HtmlObjectRenderer<CodeBlock>
               <button type="button" class="graph-back" aria-label="Back to previous graph view" title="Back to previous graph view" disabled>Back</button>
               <select aria-label="Explore page"></select>
               <button type="button" aria-pressed="false" title="Show direct neighbors">Local</button>
-              <button type="button" class="graph-depth" aria-pressed="false" title="Orbit the graph in 3D">3D</button>
+              <button type="button" class="graph-depth" aria-pressed="false" title="Lay the graph flat">Flat</button>
               <button type="button" class="graph-pan" aria-pressed="false" title="Drag to pan instead of orbit" hidden>Pan</button>
               <button type="button" aria-label="Zoom out">−</button>
               <button type="button" aria-label="Zoom in">+</button>

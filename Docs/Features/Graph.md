@@ -31,22 +31,22 @@ The legend groups pages by the first folder in their published path. **Site root
 Choose a group in the legend to highlight its pages and connections in either view. Links to other groups stay visible. Choose another group to switch, or the same one to clear the highlight. The camera stays in place. With the keyboard, Tab to a group and press Enter or Space.
 
 - Click a symbol or use the page picker. The view moves to the page and highlights its links. Neighbor titles appear where space allows. Other pages stay visible in the background. The movement is skipped when your device requests reduced motion. Use **Connected pages** to follow a connection without leaving the graph. Paths distinguish pages with the same title.
-- Choose **Back** to retrace your page selections, one at a time. Each step restores the earlier page, zoom, pan, viewing angle, 2D or 3D mode and Local setting. This history lasts until you leave or reload the page.
+- Choose **Back** to retrace your page selections, one at a time. Each step restores the earlier page, zoom, pan, viewing angle, flat or 3D view and Local setting. This history lasts until you leave or reload the page.
 - Drag a page to move it. Its connected pages follow on elastic links, so you can pull a cluster apart to see how it hangs together. The layout returns when you choose another page or switch views.
 - Double-click a page to open it.
-- In 2D, drag the background to pan the whole graph. Scroll over the graph to zoom, or use the zoom buttons. **Fit**, or a double-click on the background, brings all visible pages back into view.
+- In the flat view, drag the background to pan the whole graph. Scroll over the graph to zoom, or use the zoom buttons. **Fit**, or a double-click on the background, brings all visible pages back into view.
 - Choose **Enter fullscreen** to fill the window. Press Escape or choose **Exit fullscreen** to return. Your selection, Local setting, and view carry over between sizes.
-- With keyboard focus on the graph, use the arrow keys to pan in 2D or orbit in 3D and + or − to zoom. Tab to the link below to open the selection.
+- With keyboard focus on the graph, use the arrow keys to orbit in 3D or pan in the flat view and + or − to zoom. Tab to the link below to open the selection.
 
-## Explore in 3D
+## 3D and flat view
 
 Both views group pages into softly colored clouds. Every glowing point represents a page. An outline in the legend identifies the selected section. Colored lines stay within a section, and curved lines connect different sections. Select a page to highlight its direct links. You can also hover over a symbol to trace its links without changing the selection.
 
-Choose **3D** to see how sections connect in space. The flat map tilts into a slightly turned galaxy, and choosing **3D** again lays it flat. MDU positions pages along three axes using their folders and links. Nearby symbols appear larger. Select a page to center it and highlight its connections, then drag the background or use the arrow keys to orbit around it. Release a drag with a flick and the galaxy keeps turning until it slows to a stop. Zoom moves toward the selected page. Choose **Fit** after rotating if pages move out of view. **Local** works in both modes.
+The graph opens in 3D to show how sections connect in space. MDU positions pages along three axes using their folders and links. Nearby symbols appear larger. Select a page to center it and highlight its connections, then drag the background or use the arrow keys to orbit around it. Release a drag with a flick and the galaxy keeps turning until it slows to a stop. Zoom moves toward the selected page. Choose **Fit** after rotating if pages move out of view. **Local** works in both views.
 
-Hold Shift while dragging or using the arrow keys to pan in 3D, or drag with the middle mouse button. The middle button pans in 2D too, even over a page. On a touchscreen, turn on **Pan** and drag. The toggle works with a mouse and keyboard too. Turn it off to orbit again. **Fit** recenters the camera.
+Hold Shift while dragging or using the arrow keys to pan in 3D, or drag with the middle mouse button. The middle button pans in the flat view too, even over a page. On a touchscreen, turn on **Pan** and drag. The toggle works with a mouse and keyboard too. Turn it off to orbit again. **Fit** recenters the camera.
 
-Choose **3D** again to return to the default flat view. To share a link that starts in 3D, append `?graph=3d` to the page URL before any fragment, for example `Guide.html?graph=3d`. This opens every graph on that page in 3D.
+Choose **Flat** for a calm overview in which nothing overlaps and every label stays readable. The galaxy tilts down into a flat map, and choosing **Flat** again tilts it back up. To share a link that starts flat, append `?graph=2d` to the page URL before any fragment, for example `Guide.html?graph=2d`. This opens every graph on that page in the flat view.
 
 ## What appears
 
