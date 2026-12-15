@@ -103,6 +103,17 @@
         button.setAttribute("aria-haspopup", "listbox");
         button.setAttribute("aria-expanded", "false");
         const text = document.createElement("span");
+        // A picker with an icon shows only the icon; its choice is in the tooltip.
+        if (root.dataset.icon) {
+            const ns = "http://www.w3.org/2000/svg";
+            const icon = document.createElementNS(ns, "svg");
+            for (const [k, v] of Object.entries({width:16, height:16, viewBox:"0 0 20 20", fill:"none", stroke:"currentColor",
+                "stroke-width":1.6, "stroke-linejoin":"round", "aria-hidden":"true"})) icon.setAttribute(k, v);
+            const path = document.createElementNS(ns, "path");
+            path.setAttribute("d", root.dataset.icon);
+            icon.append(path);
+            button.append(icon);
+        }
         button.append(text);
         const panel = document.createElement("div");
         panel.className = "graph-picker-panel";

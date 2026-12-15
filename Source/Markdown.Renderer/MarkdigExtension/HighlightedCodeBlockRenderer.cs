@@ -45,7 +45,7 @@ public class HighlightedCodeBlockRenderer : HtmlObjectRenderer<CodeBlock>
       <section class="page-graph" data-scope="{scope}" aria-label="Page graph">
           <div class="graph-tools">
               <div class="graph-picker graph-page" data-label="Explore page" data-placeholder="Filter pages"></div>
-              <div class="graph-picker graph-tag" data-label="Show pages with tag" data-placeholder="Filter tags" hidden></div>
+              <div class="graph-picker graph-tag" data-label="Show pages with tag" data-placeholder="Filter tags" data-icon="M3 4h14l-5.5 6.5V16l-3-1.6v-3.9Z" hidden></div>
           </div>
           <div class="graph-stage">
               <svg class="graph-canvas" tabindex="0" role="img" aria-label="Page connections. Use arrow keys to pan and plus or minus to zoom. Select a page above to explore it."></svg>

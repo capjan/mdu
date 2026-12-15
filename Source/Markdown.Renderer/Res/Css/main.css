@@ -6056,7 +6056,17 @@ body:has(.image-lightbox[open]) {
     background: var(--page-background);
     box-shadow: 0 10px 32px rgb(0 0 0 / .18), 0 2px 6px rgb(0 0 0 / .08);
 }
-.graph-tag .graph-picker-panel { left: auto; right: 0; }
+.graph-tag .graph-picker-panel { left: 0; }
+/* The tag filter rests as a funnel; an active tag fills it with the current tone. */
+.graph-tag .graph-picker-button {
+    justify-content: center;
+    width: 34px;
+    padding: 0;
+    background-image: none;
+    background-color: transparent;
+}
+.graph-tag .graph-picker-button span { display: none; }
+.graph-tag .graph-picker-button:hover { background-color: var(--hover-background); color: var(--control-current); }
 /* Scope: an icon that says how far the graph reaches; its list names the choices. */
 .graph-scope-menu { position: relative; flex: none; }
 .graph-scope-menu.narrowed .graph-scope-button { color: var(--control-current); background: var(--control-current-fill); }
@@ -6397,12 +6407,13 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
 /* In fullscreen the button keeps its quiet look; its inward arrows say it shrinks the graph. */
 @container (max-width: 500px) {
     .graph-tools { flex-wrap: wrap; }
-    .graph-tools .graph-picker.graph-page { flex-basis: 100%; }
     /* Open the lists across the whole toolbar so they never leave the screen. */
     .graph-tools { position: relative; }
     .graph-tools .graph-picker { position: static; }
     .graph-tools .graph-picker-panel { left: 0; right: 0; width: auto; }
     .graph-tools .graph-picker, .graph-tools select { flex: 1 1 auto; }
+    .graph-tools .graph-picker.graph-page { flex-basis: calc(100% - 42px); }
+    .graph-tools .graph-picker.graph-tag { flex: none; }
     .graph-hint { display: none; }
 }
 
