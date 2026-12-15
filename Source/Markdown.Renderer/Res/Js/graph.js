@@ -492,6 +492,24 @@
             finish();
             if (page === current) return;
             history.push(snapshot());
+            // Inside a highlighted group of the overview the reader stays in that context:
+            // the group stays and the view holds still, only the selection moves.
+            if (!nearby && highlighted !== null && page.sectionIndex === highlighted) {
+                const view = snapshot();
+                // World positions are kept relative to the selected page; move the
+                // pivot along so it stays on the same spot of the galaxy.
+                if (page.world) view.focus = view.focus.map((f, i) => f - page.world[i]);
+                // The projection leans toward the selected page; keep the group's middle where it was.
+                const members = pages.filter(p => p.sectionIndex === highlighted && p.group?.isConnected);
+                const middle = () => members.reduce((m, p) => [m[0] + p.x/members.length, m[1] + p.y/members.length], [0, 0]);
+                const [mx, my] = middle(), sx = x + mx*zoom, sy = y + my*zoom;
+                current = page;
+                render(view);
+                const [nx, ny] = middle();
+                x += sx - (x + nx*zoom);
+                y += sy - (y + ny*zoom);
+                return resize();
+            }
             const start = new Map();
             for (const p of pages) {
                 if (p.group?.parentNode === layer)
@@ -1193,8 +1211,14 @@
                 return dx*dx + dy*dy <= 1;
             };
             svg.onclick = e => {
-                if (drag?.moved || longPressed || nodes.some(p => p.group.contains(e.target)) || inChosenCloud(e)) return;
-                release();
+                // A click on a page re-renders the graph before it bubbles up here, so its
+                // target is gone from the page by then.
+                if (drag?.moved || longPressed || !e.target.isConnected ||
+                    nodes.some(p => p.group.contains(e.target))) return;
+                if (!inChosenCloud(e)) return release();
+                // Within the cloud the group stays; only the selected page lets go.
+                closeMenu(false);
+                if (!nearby) rest(true);
             };
             svg.onkeydown = e => {
                 // Escape releases first; with nothing to release it leaves fullscreen as usual.
