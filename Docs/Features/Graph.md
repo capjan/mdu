@@ -44,7 +44,7 @@ Both views group pages into softly colored clouds. Every glowing point represent
 
 Choose **3D** to see how sections connect in space. The flat map tilts into a slightly turned galaxy, and choosing **3D** again lays it flat. MDU positions pages along three axes using their folders and links. Nearby symbols appear larger. Select a page to center it and highlight its connections, then drag the background or use the arrow keys to orbit around it. Release a drag with a flick and the galaxy keeps turning until it slows to a stop. Zoom moves toward the selected page. Choose **Fit** after rotating if pages move out of view. **Local** works in both modes.
 
-Hold Shift while dragging or using the arrow keys to pan in 3D. On a touchscreen, turn on **Pan** and drag. The toggle works with a mouse and keyboard too. Turn it off to orbit again. **Fit** recenters the camera.
+Hold Shift while dragging or using the arrow keys to pan in 3D, or drag with the middle mouse button. The middle button pans in 2D too, even over a page. On a touchscreen, turn on **Pan** and drag. The toggle works with a mouse and keyboard too. Turn it off to orbit again. **Fit** recenters the camera.
 
 Choose **3D** again to return to the default flat view. To share a link that starts in 3D, append `?graph=3d` to the page URL before any fragment, for example `Guide.html?graph=3d`. This opens every graph on that page in 3D.
 

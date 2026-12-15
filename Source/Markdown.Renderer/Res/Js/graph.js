@@ -76,7 +76,7 @@
             pan.hidden = !spatial;
             pan.setAttribute("aria-pressed", panning);
             const action = spatial && !panning ? "orbit" : "pan";
-            const shortcut = spatial ? panning ? "Turn off Pan to orbit." : "Shift or Pan moves the view." : "";
+            const shortcut = spatial ? panning ? "Turn off Pan to orbit." : "Shift, the middle button or Pan moves the view." : "";
             host.querySelector(".graph-hint").textContent =
                 `Drag the background to ${action}. ${shortcut} Drag a page to move it, double-click to open it. Scroll to zoom.`;
             svg.setAttribute("aria-label", `Page connections. Arrow keys ${action}. ${shortcut} Plus and minus zoom.`);
@@ -775,9 +775,13 @@
             svg.onpointerdown = e => {
                 finish();
                 for (const line of lines) line.classList.remove("traced");
+                // The middle button always moves the view, as in 3D tools, and
+                // must not start the browser's own autoscroll.
+                const middle = e.button === 1;
+                if (middle) e.preventDefault();
                 e.target.setPointerCapture(e.pointerId);
-                const node = nodes.find(p => p !== current && p.group.contains(e.target));
-                drag = {id:e.pointerId, yaw, pitch, cameraX, cameraY, pan:panning || e.shiftKey,
+                const node = !middle && nodes.find(p => p !== current && p.group.contains(e.target));
+                drag = {id:e.pointerId, yaw, pitch, cameraX, cameraY, pan:panning || e.shiftKey || middle,
                     x:e.clientX-x, y:e.clientY-y, node, lastX:e.clientX, lastY:e.clientY,
                     time:performance.now(), vyaw:0, vpitch:0};
             };
@@ -821,6 +825,7 @@
                     performance.now()-released.time < 90 && Math.hypot(released.vyaw, released.vpitch) > .0004)
                     spin(released.vyaw, released.vpitch);
             };
+            svg.onauxclick = svg.onmousedown = e => { if (e.button === 1) e.preventDefault(); };
             svg.ondblclick = e => {
                 if (lastPick && performance.now()-lastPick.time < 650) {
                     location.href = lastPick.page.href;
