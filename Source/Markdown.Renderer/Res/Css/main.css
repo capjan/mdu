@@ -6106,7 +6106,7 @@ body:has(.image-lightbox[open]) {
     z-index: 2;
     top: .6rem;
     left: .6rem;
-    right: .6rem;
+    right: 3.2rem;
     display: flex;
     flex-wrap: wrap;
     gap: .3rem;
@@ -6115,7 +6115,7 @@ body:has(.image-lightbox[open]) {
     pointer-events: none;
 }
 .graph-legend > *, .graph-more > * { pointer-events: auto; }
-.graph-stage:has(.graph-back:not([hidden])) .graph-legend { left: 5.4rem; }
+
 .graph-legend button {
     display: inline-flex;
     align-items: center;
@@ -6180,8 +6180,9 @@ body:has(.image-lightbox[open]) {
     touch-action: none;
     cursor: grab;
     /* A calm field in the page's own neutral tones, lit softly from the middle. Its edge
-       matches the code blocks, so the graph reads as one more surface of the page. */
-    background: radial-gradient(ellipse at center, light-dark(#fff, #1a1b20), light-dark(#f5f5f7, #101114) 78%);
+       takes the tone of the code in code blocks, so the graph reads as one more surface
+       of the page: plain white in the light theme. */
+    background: radial-gradient(ellipse at center, light-dark(#fff, #1a1b20), var(--surface-code-block-body) 78%);
 }
 .page-graph.dragging .graph-canvas, .page-graph.dragging .graph-canvas * { cursor: grabbing; }
 .page-graph .graph-pivot {
@@ -6216,7 +6217,11 @@ body:has(.image-lightbox[open]) {
 .graph-float:hover, .graph-view button:hover { color: var(--link); }
 .page-graph [hidden] { display: none; }
 .graph-view button[aria-pressed=true] { color: var(--control-current); background: var(--control-current-fill); }
-.graph-back { position: absolute; top: .6rem; left: .6rem; padding-right: .65rem; }
+/* Back names what it returns to and sits above the group chips, so they never jump. */
+.graph-back { position: absolute; top: .6rem; left: .6rem; z-index: 3; max-width: min(240px, 45%); padding-right: .65rem; }
+.graph-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.graph-stage:has(.graph-back:not([hidden])) .graph-legend { top: 2.85rem; }
+.graph-expand { position: absolute; top: .6rem; right: .6rem; }
 .graph-view {
     position: absolute;
     right: .6rem;
@@ -6351,10 +6356,11 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
    accent color nor the keyboard ring when a key (Shift to pan) follows the click. */
 .page-graph .graph-canvas:focus:not(:focus-visible),
 .page-graph .graph-canvas[data-pointer-focus]:focus { outline: none; }
-.graph-dialog .graph-expand { color: var(--control-current); }
+.graph-dialog .graph-expand { color: var(--control-current); background: var(--control-current-fill); }
+.graph-dialog .graph-expand:hover { color: var(--link); }
 @container (max-width: 500px) {
     .graph-tools { flex-wrap: wrap; }
-    .graph-tools .graph-picker.graph-page { flex-basis: calc(100% - 82px); }
+    .graph-tools .graph-picker.graph-page { flex-basis: calc(100% - 44px); }
     .graph-tools .graph-picker.graph-page { order: -2; }
     .graph-tools-end { order: -1; }
     /* Open the lists across the whole toolbar so they never leave the screen. */

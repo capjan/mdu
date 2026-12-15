@@ -511,6 +511,15 @@
             morph = spatial ? 1 : 0;
             swing = 0;
             back.hidden = history.length === 0;
+            // Back names the view it returns to: the page, scope or tag chosen before.
+            const before = history.at(-1);
+            const target = !before ? "" : before.current !== current ? before.current.title
+                : before.nearby !== nearby || before.reach !== reach
+                    ? scopeSelect.querySelector(`option[value="${before.nearby ? before.reach : "site"}"]`).textContent
+                : before.tagFilter !== tagFilter ? (before.tagFilter ? "#" + before.tagFilter : "All tags") : "previous view";
+            back.querySelector("span").textContent = target;
+            back.title = "Back to " + target;
+            back.setAttribute("aria-label", back.title);
             host.classList.toggle("exploring", history.length > 0);
             select.value = current.url;
             depth.setAttribute("aria-pressed", !spatial);

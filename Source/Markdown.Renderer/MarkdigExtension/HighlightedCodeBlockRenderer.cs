@@ -38,8 +38,8 @@ public class HighlightedCodeBlockRenderer : HtmlObjectRenderer<CodeBlock>
       _ => null
   };
 
-  // One slim bar chooses what to show, with the view switches as icons at its end. The group
-  // chips and the controls that only move the view float on the graph, as on a map.
+  // One slim bar chooses what to show, with Flat as an icon at its end. The group chips,
+  // fullscreen and the controls that only move the view float on the graph, as on a map.
   private static string Graph(string scope) => $"""
       <section class="page-graph" data-scope="{scope}" aria-label="Page graph">
           <div class="graph-tools">
@@ -53,12 +53,12 @@ public class HighlightedCodeBlockRenderer : HtmlObjectRenderer<CodeBlock>
               <div class="graph-picker graph-tag" data-label="Show pages with tag" data-placeholder="Filter tags" hidden></div>
               <span class="graph-tools-end">
                   <button type="button" class="graph-depth" aria-pressed="false" aria-label="Flat" title="Lay the graph flat"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4.5 17.5 9 10 13.5 2.5 9Z"/><path d="m2.5 12.5 7.5 4.5 7.5-4.5"/></svg></button>
-                  <button type="button" aria-label="Enter fullscreen" title="Enter fullscreen" aria-haspopup="dialog" class="graph-expand"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg></button>
               </span>
           </div>
           <div class="graph-stage">
               <svg class="graph-canvas" tabindex="0" role="img" aria-label="Page connections. Use arrow keys to pan and plus or minus to zoom. Select a page above to explore it."></svg>
               <button type="button" class="graph-back graph-float" aria-label="Back to previous graph view" title="Back to previous graph view" hidden><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg><span>Back</span></button>
+              <button type="button" aria-label="Enter fullscreen" title="Enter fullscreen" aria-haspopup="dialog" class="graph-expand graph-float"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg></button>
               <div class="graph-legend" role="group" aria-label="Page groups"></div>
               <div class="graph-view" role="group" aria-label="View">
                   <button type="button" class="graph-pan" aria-pressed="false" title="Drag to pan instead of orbit" aria-label="Pan" hidden><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v16M2 10h16M7 5l3-3 3 3M7 15l3 3 3-3M5 7l-3 3 3 3M15 7l3 3-3 3"/></svg></button>
