@@ -551,19 +551,23 @@
                 if (!clusters.has(p.sectionIndex)) clusters.set(p.sectionIndex, []);
                 clusters.get(p.sectionIndex).push(p);
             }
-            const grouped = !nearby && clusters.size > 1;
-            const outer = [...clusters.values()].filter(group => !group.includes(origin))
+            // Sections become clouds in the overview and also in a larger neighborhood. The
+            // middle belongs to the section of the page the view grows from: the first page
+            // in the overview, the selected one in a neighborhood.
+            const hub = nearby ? current : origin;
+            const grouped = clusters.size > 1 && (!nearby || nodes.length >= 12);
+            const outer = [...clusters.values()].filter(group => !group.includes(hub))
                 .sort((a,b) => b.length-a.length);
             if (grouped) {
-                const spacing = 119 * (Math.sqrt(clusters.get(origin.sectionIndex)?.length ?? 0) +
+                const spacing = 119 * (Math.sqrt(clusters.get(hub.sectionIndex)?.length ?? 0) +
                     Math.sqrt(outer[0].length) + 2);
                 for (const members of clusters.values()) {
                     const rank = outer.indexOf(members);
                     const slot = Math.floor(rank/2) + (rank%2 ? Math.ceil(outer.length/2) : 0);
                     const angle = 2*Math.PI*slot/outer.length - .3;
                     const radius = rank < 0 ? 0 : spacing;
-                    members.sort((a,b) => Number(b === origin)-Number(a === origin) ||
-                        Number(origin.neighbors.has(a))-Number(origin.neighbors.has(b)) ||
+                    members.sort((a,b) => Number(b === hub)-Number(a === hub) ||
+                        Number(hub.neighbors.has(a))-Number(hub.neighbors.has(b)) ||
                         b.neighbors.size-a.neighbors.size);
                     members.forEach((p,i) => {
                         const r = (members.length < 6 ? 150 : 112)*Math.sqrt(i);
@@ -578,7 +582,7 @@
             }
             // The layout depends only on which pages show and how, not on the selected
             // page, so moving between pages reuses it instead of simulating again.
-            const layoutKey = [spatial, nearby, origin.url, ...nodes.map(p => p.url)].join("\n");
+            const layoutKey = [spatial, nearby, hub.url, ...nodes.map(p => p.url)].join("\n");
             const cached = layouts.get(layoutKey);
             if (cached) nodes.forEach((p, i) => [p.x, p.y, p.z] = cached[i]);
             const gravity = grouped ? .09 : .028;
@@ -597,7 +601,7 @@
                     }
                 }
                 for (const [p,q] of edges) {
-                    const internal = nearby || p.section === q.section;
+                    const internal = p.section === q.section || (nearby && !grouped);
                     pull(p, q, grouped ? (internal ? .008 : .00025) : (internal ? .085 : .012));
                 }
                 for (const p of nodes) {
@@ -826,11 +830,11 @@
                                 for (let j = i+1; j < members.length; ++j) {
                                     const b = members[j];
                                     const dx = a.x-b.x, dy = a.y-b.y;
-                                    const minimum = a === origin ? 168 : 115;
+                                    const minimum = a === hub ? 168 : 115;
                                     if (dx*dx + dy*dy >= minimum*minimum) continue;
                                     const d = Math.hypot(dx, dy) || 1;
-                                    const shift = (minimum-d)/d * (a === origin ? 1 : .5);
-                                    if (a !== origin) { a.x += shift*dx; a.y += shift*dy; }
+                                    const shift = (minimum-d)/d * (a === hub ? 1 : .5);
+                                    if (a !== hub) { a.x += shift*dx; a.y += shift*dy; }
                                     b.x -= shift*dx;
                                     b.y -= shift*dy;
                                 }
@@ -847,7 +851,7 @@
                                 center.radius = Math.max(center.radius, Math.hypot(p.x-center.x, p.y-center.y));
                         }
                         for (const [section, members] of clusters) {
-                            if (section === origin.sectionIndex) continue;
+                            if (section === hub.sectionIndex) continue;
                             const a = centers.get(section);
                             let sx = 0, sy = 0;
                             for (const [key, b] of centers) {
@@ -855,7 +859,7 @@
                                 const dx = a.x-b.x, dy = a.y-b.y, d = Math.hypot(dx,dy);
                                 const gap = a.radius+b.radius+250-d;
                                 if (gap <= 0) continue;
-                                const weight = key === origin.sectionIndex ? 1 : .5;
+                                const weight = key === hub.sectionIndex ? 1 : .5;
                                 const shift = weight*Math.min(420,gap)/Math.max(d,450);
                                 sx += shift*dx;
                                 sy += shift*dy;
