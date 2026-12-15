@@ -1117,7 +1117,11 @@
                         ry = Math.max(ry, Math.abs(p.y));
                     }
                     const framing = Math.min((width-90)/(2*rx), (height-90)/(2*ry));
-                    zoom = Math.max(fitted, Math.min(history.at(-1).zoom*1.25, framing, fitted*2.6));
+                    // From the overview the view moves in on the page and its neighbors.
+                    // A reader who has zoomed in already keeps that zoom; the view only glides.
+                    const before = history.at(-1).zoom;
+                    zoom = before > fitted*1.05 ? before
+                        : Math.max(fitted, Math.min(before*1.25, framing, fitted*2.6));
                     x = width/2;
                     y = height/2;
                 }
