@@ -6057,7 +6057,9 @@ body:has(.image-lightbox[open]) {
     box-shadow: 0 10px 32px rgb(0 0 0 / .18), 0 2px 6px rgb(0 0 0 / .08);
 }
 /* The funnel ends the bar on the right, above the icon column on the graph. */
-.graph-picker.graph-tag { margin-left: auto; }
+/* Its center lines up with the fullscreen button below: that one is 32px wide and
+   .6rem in from the edge, the funnel is 34px wide, hence 1px less. */
+.graph-picker.graph-tag { margin-left: auto; margin-right: calc(.6rem - 1px); }
 .graph-tag .graph-picker-panel { left: auto; right: 0; }
 /* The tag filter rests as a funnel; an active tag fills it with the current tone. */
 .graph-tag .graph-picker-button {
@@ -6414,7 +6416,7 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
     .graph-tools .graph-picker { position: static; }
     .graph-tools .graph-picker-panel { left: 0; right: 0; width: auto; }
     .graph-tools .graph-picker, .graph-tools select { flex: 1 1 auto; }
-    .graph-tools .graph-picker.graph-page { flex-basis: calc(100% - 42px); }
+    .graph-tools .graph-picker.graph-page { flex: 1 1 0; min-width: 0; }
     .graph-tools .graph-picker.graph-tag { flex: none; }
     .graph-hint { display: none; }
 }
