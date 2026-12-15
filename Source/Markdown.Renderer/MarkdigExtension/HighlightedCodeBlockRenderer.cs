@@ -20,6 +20,7 @@ public class HighlightedCodeBlockRenderer : HtmlObjectRenderer<CodeBlock>
   // The instance, the block's position, tells equal diagrams on one page apart.
   private static readonly Dictionary<string, Func<string, int, string?>> SpecialLanguages = new(StringComparer.OrdinalIgnoreCase)
   {
+      ["graph"] = (code, _) => GraphScope(code) is { } scope ? Graph(scope) : null,
       [IconSearch.CodeBlockLanguage] = (_, _) => IconSearch.Html,
       [Hero.CodeBlockLanguage] = (code, _) => Hero.Render(code),
       ["math"] = (code, _) => MathFormulaRenderer.Render(code, display: true),
@@ -29,6 +30,37 @@ public class HighlightedCodeBlockRenderer : HtmlObjectRenderer<CodeBlock>
       ["puml"] = RenderDiagram("puml"),
       [DiagramRenderer.IsometricLanguage] = RenderDiagram(DiagramRenderer.IsometricLanguage)
   };
+
+  public static string? GraphScope(string code) => code.Trim() switch
+  {
+      "" or "scope: site" => "site",
+      "scope: local" => "local",
+      _ => null
+  };
+
+  private static string Graph(string scope) => $"""
+      <section class="page-graph" data-scope="{scope}" aria-label="Page graph">
+          <div class="graph-tools">
+              <button type="button" class="graph-back" aria-label="Back to previous graph view" title="Back to previous graph view" disabled>Back</button>
+              <select aria-label="Explore page"></select>
+              <button type="button" aria-pressed="false" title="Show direct neighbors">Local</button>
+              <button type="button" class="graph-depth" aria-pressed="false" title="Orbit the graph in 3D">3D</button>
+              <button type="button" class="graph-pan" aria-pressed="false" title="Drag to pan instead of orbit" hidden>Pan</button>
+              <button type="button" aria-label="Zoom out">−</button>
+              <button type="button" aria-label="Zoom in">+</button>
+              <button type="button" aria-label="Fit graph">Fit</button>
+              <button type="button" aria-label="Enter fullscreen" title="Enter fullscreen" aria-haspopup="dialog" class="graph-expand">
+                  <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/>
+                  </svg>
+              </button>
+          </div>
+          <div class="graph-legend" role="group" aria-label="Page groups"></div>
+          <div class="graph-hint"></div>
+          <svg tabindex="0" role="img" aria-label="Page connections. Use arrow keys to pan and plus or minus to zoom. Select a page above to explore it."></svg>
+          <div class="graph-detail" aria-live="polite">Page graph requires JavaScript and site data.</div>
+      </section>
+      """;
 
   // Supported diagrams become static SVG, isometric ones with phase controls; everything else stays a readable code block.
   private static Func<string, int, string?> RenderDiagram(string language) => (code, instance) =>

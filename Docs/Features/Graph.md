@@ -1,0 +1,55 @@
+# Page graph
+
+Choose a page to highlight its connections. Switch on **Local** to see just that page and its neighbors. Follow the link below the graph to open the selected page.
+
+```graph
+```
+
+## Add a graph
+
+Put this empty block anywhere on a documentation page to show the whole site.
+
+````markdown
+```graph
+```
+````
+
+To start with the current page and its direct neighbors, use the following block.
+
+````markdown
+```graph
+scope: local
+```
+````
+
+The optional line accepts exactly `scope: site` (the default) or `scope: local`. Other content stays visible as code. Each graph starts on the page containing it.
+
+## Explore
+
+The legend groups pages by the first folder in their published path. **Site root** covers pages outside those folders. Each entry shows a color, symbol, and count of visible pages. The picker includes paths so you can also identify groups by name. Colors and symbols repeat on sites with many sections. A ring marks the selected page.
+
+Choose a group in the legend to highlight its pages and connections in either view. Links to other groups stay visible. Choose another group to switch, or the same one to clear the highlight. The camera stays in place. With the keyboard, Tab to a group and press Enter or Space.
+
+- Click a symbol or use the page picker. The view moves to the page and highlights its links. Neighbor titles appear where space allows. Other pages stay visible in the background. The movement is skipped when your device requests reduced motion. Use **Connected pages** to follow a connection without leaving the graph. Paths distinguish pages with the same title.
+- Choose **Back** to retrace your page selections, one at a time. Each step restores the earlier page, zoom, pan, viewing angle, 2D or 3D mode and Local setting. This history lasts until you leave or reload the page.
+- In 2D, drag anywhere, including on a symbol, to pan the whole graph. Individual pages stay in place. Scroll over the graph to zoom, or use the zoom buttons. **Fit** brings all visible pages back into view.
+- Choose **Enter fullscreen** to fill the window. Press Escape or choose **Exit fullscreen** to return. Your selection, Local setting, and view carry over between sizes.
+- With keyboard focus on the graph, use the arrow keys to pan in 2D or orbit in 3D and + or − to zoom. Tab to the link below to open the selection.
+
+## Explore in 3D
+
+Both views group pages into softly colored clouds. Every glowing point represents a page. An outline in the legend identifies the selected section. Colored lines stay within a section, and curved lines connect different sections. Select a page to highlight its direct links. You can also hover over a symbol to trace its links without changing the selection.
+
+Choose **3D** to see how sections connect in space. MDU positions pages along three axes using their folders and links. Nearby symbols appear larger. Select a page to center it and highlight its connections, then drag or use the arrow keys to orbit around it. Zoom moves toward the selected page. Choose **Fit** after rotating if pages move out of view. **Local** works in both modes.
+
+Hold Shift while dragging or using the arrow keys to pan in 3D. On a touchscreen, turn on **Pan** and drag. The toggle works with a mouse and keyboard too. Turn it off to orbit again. **Fit** recenters the camera.
+
+Choose **3D** again to return to the default flat view. To share a link that starts in 3D, append `?graph=3d` to the page URL before any fragment, for example `Guide.html?graph=3d`. This opens every graph on that page in 3D.
+
+## What appears
+
+MDU builds the graph from site Markdown pages and relative Markdown links, including links to folders with a README. A line connects two pages if either links to the other. Repeated links and fragments share one connection. Self-links, images, external URLs, generated navigation and missing targets add no lines. Pages without connections still appear in the site view.
+
+The interactive view needs JavaScript and the local assets from `mdu render` or `mdu serve`. Dense graphs hide overlapping labels. Try the picker and Local view to explore large sites.
+
+See also [Navigation](Navigation.md) and [Tags](Tags.md).

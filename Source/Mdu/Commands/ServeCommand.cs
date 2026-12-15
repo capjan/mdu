@@ -272,6 +272,7 @@ public sealed class ServeCommand
         _searchIndexBuilder.WriteIndex(_outputPath);
         // Replace the shared navigation only after every step that can still fail, right before pages render.
         rendererVisitor.PrepareNavigation();
+        rendererVisitor.WriteGraph();
         _tagPagePaths = rendererVisitor.WriteTagPages();
         var initialPage = _pendingOutputs.GetValueOrDefault(Path.Combine(_outputPath, "index.html")) ??
             _pendingOutputs.OrderBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase)
@@ -761,6 +762,10 @@ public sealed class ServeCommand
 
         if (changedPages.Length > 0)
         {
+            SiteGraph.Write(_renderer, _pages.Values.Select(page => (page,
+                MarkdownLinks.GetRelativeUrl(_outputPath, GetPageOutputPath(page)))));
+            foreach (var page in _pages.Values.Where(page => page.HasGraph))
+                affectedPageUrls.Add(PreviewServer.ToUrlPath(_outputPath, GetPageOutputPath(page)));
             _searchIndexBuilder.WriteIndex(_outputPath);
             SchedulePdfs(reuseUnchanged: true);
         }

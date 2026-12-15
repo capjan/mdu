@@ -29,6 +29,7 @@ Everything on these pages is written in ordinary Markdown. Each page shows the s
 ## Organize
 
 - [Navigation](Navigation.md) - Sidebar, top tabs, breadcrumbs, ordering, and the page footer
+- [Page graph](Graph.md) - Explore the links between Markdown pages
 - [Dashboard](Dashboard.md) - A start page of link tiles with logos, filter, and web search
 - [Presentations](Presentations.md) - Write and present a slide deck with speaker notes
 - [Tags](Tags.md) - Connect pages across sections with tag pages and a checked vocabulary

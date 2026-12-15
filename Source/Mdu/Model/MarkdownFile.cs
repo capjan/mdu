@@ -37,7 +37,14 @@ public class MarkdownFile: INode<MarkdownFile>
         return MarkdownContent ?? (_markdownSnapshot ??= File.ReadAllText(FileInfo.FullName));
     }
 
-    public void InvalidateMarkdown() => _markdownSnapshot = null;
+    internal bool HasGraph { get; set; }
+    internal string[]? GraphTargets { get; set; }
+
+    public void InvalidateMarkdown()
+    {
+        _markdownSnapshot = null;
+        GraphTargets = null;
+    }
 
     public string Title { get; set; } = string.Empty;
     public string HeadingTitle { get; set; } = string.Empty;

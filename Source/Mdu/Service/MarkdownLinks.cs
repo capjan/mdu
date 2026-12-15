@@ -139,6 +139,18 @@ public static class MarkdownLinks
         }
     }
 
+    internal static bool HasGraph(string content) =>
+        content.Contains("graph", StringComparison.OrdinalIgnoreCase) &&
+        Markdig.Markdown.Parse(content, Pipeline).Descendants<FencedCodeBlock>()
+            .Any(block => string.Equals(block.Info, "graph", StringComparison.OrdinalIgnoreCase) &&
+                HighlightedCodeBlockRenderer.GraphScope(block.Lines.ToString()) is not null);
+
+    internal static IEnumerable<string> PageTargets(string content, string sourcePath) =>
+        GetLinkInlines(Markdig.Markdown.Parse(content, Pipeline))
+            .Where(link => !link.IsImage && link.Url is not null)
+            .Select(link => ResolveTarget(sourcePath, link.Url!, null, out _, out _))
+            .OfType<string>();
+
     /// <summary>Returns the local links of a page together with the files they point to.</summary>
     public static IReadOnlyList<LocalLink> Find(string content, string sourcePath)
     {

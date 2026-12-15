@@ -146,6 +146,7 @@ public class RenderCommand
         rendererVisitor.PrepareNavigation();
 
         graph.Visit(rendererVisitor);
+        rendererVisitor.WriteGraph();
         rendererVisitor.AddTagsToSearchIndex();
         rendererVisitor.WriteTagPages();
     }

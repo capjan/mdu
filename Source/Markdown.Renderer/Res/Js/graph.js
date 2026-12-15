@@ -1,0 +1,700 @@
+(() => {
+    const root = new URL("../../", document.currentScript.src);
+    if (!window.mduGraph?.length) return;
+    document.querySelectorAll(".page-graph").forEach(mount);
+
+    function mount(host, instance) {
+        const svg = host.querySelector(":scope > svg");
+        const select = host.querySelector("select");
+        const detail = host.querySelector(".graph-detail");
+        const [back, local, depth, pan, minus, plus, fit, expand] = host.querySelectorAll("button");
+        const pages = window.mduGraph.map(page => ({
+            ...page, href: new URL(page.url, root), neighbors: new Set()
+        }));
+        const byUrl = new Map(pages.map(page => [page.url, page]));
+        // Use the same symbols in the key and the plot, independently of color.
+        const symbols = [
+            "M-7 0a7 7 0 1 0 14 0a7 7 0 1 0-14 0",
+            "M0-9 9 0 0 9-9 0Z",
+            "M-7-7H7V7H-7Z",
+            "M0-9 8 6H-8Z",
+            "M-8 0-4-7H4L8 0 4 7H-4Z",
+            "M-3-8H3V-3H8V3H3V8H-3V3H-8V-3H-3Z"
+        ];
+        const sections = [...new Set(pages.map(p => p.section))].sort();
+        for (const page of pages) page.sectionIndex = sections.indexOf(page.section);
+        const legend = host.querySelector(".graph-legend");
+        function marker(parent, index) {
+            return element("path", parent, {d:symbols[index % symbols.length],
+                class:"graph-symbol group-" + (index % 8)});
+        }
+        let highlighted = null;
+        function showGroups(nodes, highlight) {
+            legend.replaceChildren();
+            const counts = new Map();
+            for (const p of nodes) counts.set(p.sectionIndex, (counts.get(p.sectionIndex) || 0) + 1);
+            if (!counts.has(highlighted)) highlighted = null;
+            sections.forEach((section, index) => {
+                if (!counts.has(index)) return;
+                const item = document.createElement("button");
+                item.className = "group-" + index%8;
+                if (index === current.sectionIndex) item.setAttribute("aria-current", "true");
+                item.type = "button";
+                item.dataset.index = index;
+                item.setAttribute("aria-label", (section ?? "Site root") + ", " + counts.get(index) + (counts.get(index) === 1 ? " page" : " pages"));
+                item.onclick = () => {
+                    highlighted = highlighted === index ? null : index;
+                    highlight();
+                };
+                const icon = element("svg", item, {viewBox:"-10 -10 20 20", width:15, height:15, "aria-hidden":true});
+                marker(icon, index);
+                item.append(section ?? "Site root");
+                const count = document.createElement("small");
+                count.textContent = counts.get(index);
+                item.append(count);
+                legend.append(item);
+            });
+        }
+        for (const page of pages) {
+            for (const url of page.links) {
+                const target = byUrl.get(url);
+                if (!target) continue;
+                target.neighbors.add(page);
+                page.neighbors.add(target);
+            }
+        }
+        let current = pages.find(p => p.href.pathname === location.pathname ||
+            p.href.pathname === location.pathname + "index.html") || pages[0];
+        let nearby = host.dataset.scope === "local";
+        let spatial = new URLSearchParams(location.search).get("graph") === "3d";
+        let yaw = .08, pitch = -.12;
+        let panning = false;
+        function updateGesture() {
+            pan.hidden = !spatial;
+            pan.setAttribute("aria-pressed", panning);
+            const action = spatial && !panning ? "orbit" : "pan";
+            const shortcut = spatial ? panning ? "Turn off Pan to orbit." : "Shift or Pan moves the view." : "";
+            host.querySelector(".graph-hint").textContent = `Drag or use arrows to ${action}. ${shortcut} Scroll to zoom.`;
+            svg.setAttribute("aria-label", `Page connections. Arrow keys ${action}. ${shortcut} Plus and minus zoom.`);
+        }
+        pan.onclick = () => { panning = !panning; updateGesture(); };
+        let zoom, x, y, drag;
+        // A modal keeps the graph usable in browsers without the Fullscreen API.
+        const spacer = document.createElement("div");
+        const dialog = document.createElement("dialog");
+        dialog.className = "graph-dialog";
+        dialog.setAttribute("aria-label", "Fullscreen page graph");
+        host.after(dialog);
+        function updateExpand() {
+            const label = dialog.open ? "Exit fullscreen" : "Enter fullscreen";
+            expand.title = label;
+            expand.setAttribute("aria-label", label);
+            expand.querySelector("path").setAttribute("d", dialog.open
+                ? "M3 8h5V3m4 0v5h5m0 4h-5v5m-4 0v-5H3"
+                : "M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5");
+            expand.focus({preventScroll:true});
+        }
+        expand.onclick = () => {
+            if (dialog.open) return dialog.close();
+            spacer.style.height = host.offsetHeight + "px";
+            host.before(spacer);
+            dialog.append(host);
+            dialog.showModal();
+            updateExpand();
+        };
+        dialog.onclose = () => {
+            spacer.replaceWith(host);
+            updateExpand();
+        };
+        let resize;
+        const layer = element("g", svg);
+        const defs = element("defs", svg);
+        function glow(index, kind) {
+            const id = `graph-${instance}-${kind}-${index%8}`;
+            if (!defs.querySelector("#"+id)) {
+                const gradient = element("radialGradient", defs, {id, class:"group-"+index%8});
+                const stops = kind === "cloud" ? [1,.65,.16,0] : [1,.45,.08,0];
+                stops.forEach((value,i) => element("stop", gradient, {offset:[0,.28,.7,1][i], "stop-opacity":value}));
+            }
+            return `url(#${id})`;
+        }
+        for (const page of [...pages].sort((a,b) => a.title.localeCompare(b.title))) {
+            select.add(new Option(page.title + " · " + decodeURIComponent(page.url), page.url));
+        }
+
+        function element(name, parent, attrs = {}) {
+            const item = document.createElementNS(svg.namespaceURI, name);
+            for (const [key, value] of Object.entries(attrs)) item.setAttribute(key, value);
+            parent.append(item);
+            return item;
+        }
+
+        const origin = current;
+        const history = [];
+        const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+        let snapshot, finish = () => {};
+        function visit(page) {
+            finish();
+            if (page === current) return;
+            history.push(snapshot());
+            const start = new Map();
+            for (const p of pages) {
+                if (p.group?.parentNode === layer)
+                    start.set(p, {x:x+p.x*zoom, y:y+p.y*zoom});
+            }
+            current = page;
+            highlighted = null;
+            render(null, start);
+        }
+        back.onclick = () => {
+            finish();
+            const previous = history.pop();
+            if (!previous) return;
+            ({current, nearby, spatial, panning, highlighted, yaw, pitch} = previous);
+            render(previous);
+            if (back.disabled) select.focus({preventScroll:true});
+        };
+        reduced.addEventListener("change", () => { if (reduced.matches) finish(); });
+        function render(previous = null, start = null) {
+            finish();
+            back.disabled = history.length === 0;
+            host.classList.toggle("exploring", history.length > 0);
+            select.value = current.url;
+            depth.setAttribute("aria-pressed", spatial);
+            host.classList.toggle("spatial", spatial);
+            updateGesture();
+            let cameraX = 0, cameraY = 0;
+            local.setAttribute("aria-pressed", nearby);
+            const nodes = nearby ? [current, ...current.neighbors] : pages;
+            showGroups(nodes, highlight);
+            const visible = new Set(nodes);
+            const edges = [];
+            nodes.forEach((p, i) => {
+                p.index = i;
+                p.incident = [];
+                const angle = 2 * Math.PI * p.sectionIndex / sections.length;
+                const radius = nearby || sections.length === 1 ? 0 : (spatial ? 85 : 110) * Math.sqrt(nodes.length);
+                p.anchorX = Math.cos(angle) * radius;
+                p.anchorY = Math.sin(angle) * radius;
+                p.anchorZ = spatial ? radius * Math.cos(2 * angle) * .72 : 0;
+                p.z = spatial ? p.anchorZ + Math.sin(i * 1.75) * 170 : 0;
+                p.x = Math.cos(i * 2.4) * Math.sqrt(i) * 55;
+                p.y = Math.sin(i * 2.4) * Math.sqrt(i) * 55;
+            });
+            for (const p of nodes) {
+                for (const q of p.neighbors) {
+                    if (visible.has(q) && p.index < q.index) edges.push([p, q]);
+                }
+            }
+            // In the spatial overview the pivot section occupies the middle. Spread
+            // the others around it, placing the larger clusters on opposite sides.
+            const clusters = new Map();
+            for (const p of nodes) {
+                if (!clusters.has(p.sectionIndex)) clusters.set(p.sectionIndex, []);
+                clusters.get(p.sectionIndex).push(p);
+            }
+            const grouped = !nearby && clusters.size > 1;
+            const outer = [...clusters.values()].filter(group => !group.includes(origin))
+                .sort((a,b) => b.length-a.length);
+            if (grouped) {
+                const spacing = 119 * (Math.sqrt(clusters.get(origin.sectionIndex).length) +
+                    Math.sqrt(outer[0].length) + 2);
+                for (const members of clusters.values()) {
+                    const rank = outer.indexOf(members);
+                    const slot = Math.floor(rank/2) + (rank%2 ? Math.ceil(outer.length/2) : 0);
+                    const angle = 2*Math.PI*slot/outer.length - .3;
+                    const radius = rank < 0 ? 0 : spacing;
+                    members.sort((a,b) => Number(b === origin)-Number(a === origin) ||
+                        Number(origin.neighbors.has(a))-Number(origin.neighbors.has(b)) ||
+                        b.neighbors.size-a.neighbors.size);
+                    members.forEach((p,i) => {
+                        const r = (members.length < 6 ? 150 : 112)*Math.sqrt(i);
+                        p.anchorX = 1.48*radius*Math.cos(angle) + r*Math.cos(2.4*i);
+                        p.anchorY = radius*Math.sin(angle) + r*Math.sin(2.4*i);
+                        p.anchorZ = radius*Math.sin(2*angle)*.46 + 110*Math.sin(i*1.7);
+                        p.x = p.anchorX;
+                        p.y = p.anchorY;
+                        p.z = p.anchorZ;
+                    });
+                }
+            }
+            const gravity = grouped ? .09 : .028;
+            for (let step = 0; step < 90; step++) {
+                for (const p of nodes) {
+                    p.dx = (p.anchorX - p.x) * gravity;
+                    p.dy = (p.anchorY - p.y) * gravity;
+                    p.dz = (p.anchorZ - p.z) * gravity;
+                }
+                // Sample a rotating subset of pairs on large sites.
+                const stride = Math.ceil(nodes.length / 300);
+                for (const p of nodes) {
+                    for (let j = p.index + 1 + step % stride; j < nodes.length; j += stride) {
+                        const q = nodes[j];
+                        pull(p, q, -750 * stride / (1 + (p.x-q.x)**2 + (p.y-q.y)**2 + (p.z-q.z)**2));
+                    }
+                }
+                for (const [p,q] of edges) {
+                    const internal = nearby || p.section === q.section;
+                    pull(p, q, grouped ? (internal ? .008 : .00025) : (internal ? .085 : .012));
+                }
+                for (const p of nodes) {
+                    const speed = Math.min(1, (90-step) / (1 + Math.hypot(p.dx,p.dy,p.dz)));
+                    p.x += p.dx * speed;
+                    p.y += p.dy * speed;
+                    p.z += p.dz * speed;
+                }
+            }
+            layer.replaceChildren();
+            const regions = [];
+            if (grouped) {
+                for (const [index, members] of clusters) {
+                    const region = element("g", layer, {class:"graph-region group-" + index%8,
+                        "aria-hidden":true});
+                    const boundary = element("ellipse", region, {fill:glow(index, "cloud")});
+                    const caption = element("text", region, {"text-anchor":"middle"});
+                    caption.textContent = sections[index] ?? "Site root";
+                    regions.push({members, boundary, caption, half:caption.getComputedTextLength()/2+5});
+                }
+            }
+            edges.sort(([a,b],[c,d]) => Number(a === current || b === current)-Number(c === current || d === current));
+            const lines = [];
+            const centers = new Map();
+            for (const [p,q] of edges) {
+                if (grouped && p.section !== q.section && p !== current && q !== current) {
+                    lines.push(element("path", layer, {class:"graph-curve"}));
+                    continue;
+                }
+                lines.push(element("line", layer, {x1:p.x, y1:p.y, x2:q.x, y2:q.y,
+                    class: p === current || q === current ? "connected" : p.section !== q.section ? "bridge" : "within group-" + p.sectionIndex%8}));
+            }
+            for (const p of nodes) {
+                const group = element("g", layer, {transform:`translate(${p.x} ${p.y})`,
+                    class:p === current ? "selected" : current.neighbors.has(p) ? "connected" : ""});
+                p.group = group;
+                group.classList.add("group-" + p.sectionIndex%8);
+                element("title", group).textContent = p.title + " · " + decodeURIComponent(p.url);
+                p.hit = element("circle", group, {r:15, fill:"transparent"});
+                if (p === current) p.ring = element("circle", group, {r:12, class:"graph-ring"});
+                p.halo = element("circle", group, {class:"graph-halo", fill:glow(p.sectionIndex, "star")});
+                p.dot = marker(group, p.sectionIndex);
+                p.core = element("circle", group, {class:"graph-core"});
+                p.label = element("text", group, {y:26, "text-anchor":"middle"});
+                p.label.textContent = p.title;
+                p.halfWidth = p.label.getComputedTextLength()/2 + 5;
+                group.onpointerenter = () => {
+                    if (drag?.id != null) return;
+                    for (const line of p.incident) line.classList.add("traced");
+                };
+                group.onpointerleave = () => {
+                    for (const line of p.incident) line.classList.remove("traced");
+                };
+                group.onclick = () => {
+                    if (drag?.moved) return;
+                    visit(p);
+                };
+            }
+            edges.forEach(([a,b], i) => {
+                a.incident.push(lines[i]);
+                b.incident.push(lines[i]);
+            });
+            for (const neighbor of current.neighbors) layer.append(neighbor.group);
+            layer.append(current.label.parentNode);
+            function highlight() {
+                const active = highlighted !== null;
+                host.classList.toggle("highlighting", active);
+                for (const chip of legend.children)
+                    chip.setAttribute("aria-pressed", Number(chip.dataset.index) === highlighted);
+                for (const p of nodes) {
+                    const outside = active && p.sectionIndex !== highlighted;
+                    p.group.classList.toggle("muted", outside);
+                    p.group.classList.toggle("endpoint", outside &&
+                        [...p.neighbors].some(q => visible.has(q) && q.sectionIndex === highlighted));
+                }
+                for (const region of regions)
+                    region.caption.parentNode.classList.toggle("muted", active && region.members[0].sectionIndex !== highlighted);
+                edges.forEach(([a,b],i) => {
+                    const relevant = a.sectionIndex === highlighted || b.sectionIndex === highlighted;
+                    lines[i].classList.toggle("muted", active && !relevant);
+                    lines[i].classList.toggle("emphasized", active && relevant);
+                });
+            }
+            highlight();
+            // Keep the simulated positions in world space. Project around the selected
+            // page with a camera beyond the bounding sphere, even at a half turn.
+            let distance = 1;
+            for (const p of nodes) {
+                p.world = [p.x-current.x, p.y-current.y, p.z-current.z];
+                distance = Math.max(distance, 1.8 * Math.hypot(...p.world));
+                p.depthScale = 1;
+            }
+            function project() {
+                const c = Math.cos(spatial ? yaw : 0), s = Math.sin(spatial ? yaw : 0);
+                const up = Math.cos(spatial ? pitch : 0), tilt = Math.sin(spatial ? pitch : 0);
+                for (const p of nodes) {
+                    const [u,v,w] = p.world;
+                    const horizontal = c*u + s*w;
+                    const back = c*w - s*u;
+                    const depth = up*back + tilt*v;
+                    p.depthScale = spatial ? distance/(distance-depth) : 1;
+                    p.x = (horizontal+cameraX)*p.depthScale;
+                    p.y = (up*v-tilt*back+cameraY)*p.depthScale;
+
+                    p.dot.style.opacity = p === current || current.neighbors.has(p)
+                        ? 1 : Math.min(1, .5+.48*p.depthScale);
+                }
+                // Keep symbols from covering one another when viewed nearly edge-on.
+                // Only adjust the projection, leaving the orbit and its pivot intact.
+                if (grouped) {
+                    for (const members of clusters.values()) {
+                        let sx = 0, sy = 0;
+                        for (const p of members) { sx += p.x; sy += p.y; }
+                        centers.set(members[0].sectionIndex, {x:sx/members.length, y:sy/members.length});
+                        if (members.length > 200) continue;
+                        for (let pass = 0; pass < 4; pass++) {
+                            for (let i = 0; i < members.length; ++i) {
+                                const a = members[i];
+                                for (let j = i+1; j < members.length; ++j) {
+                                    const b = members[j];
+                                    const dx = a.x-b.x, dy = a.y-b.y;
+                                    const minimum = a === origin ? 168 : 115;
+                                    if (dx*dx + dy*dy >= minimum*minimum) continue;
+                                    const d = Math.hypot(dx, dy) || 1;
+                                    const shift = (minimum-d)/d * (a === origin ? 1 : .5);
+                                    if (a !== origin) { a.x += shift*dx; a.y += shift*dy; }
+                                    b.x -= shift*dx;
+                                    b.y -= shift*dy;
+                                }
+                            }
+                        }
+                    }
+                    // Ease apart projected clusters at oblique angles. Keep the
+                    // selected section anchored, and cap displacement near crossings.
+                    if (clusters.size <= 32) {
+                        for (const [section, members] of clusters) {
+                            const center = centers.get(section);
+                            center.radius = 0;
+                            for (const p of members)
+                                center.radius = Math.max(center.radius, Math.hypot(p.x-center.x, p.y-center.y));
+                        }
+                        for (const [section, members] of clusters) {
+                            if (section === origin.sectionIndex) continue;
+                            const a = centers.get(section);
+                            let sx = 0, sy = 0;
+                            for (const [key, b] of centers) {
+                                if (section === key) continue;
+                                const dx = a.x-b.x, dy = a.y-b.y, d = Math.hypot(dx,dy);
+                                const gap = a.radius+b.radius+250-d;
+                                if (gap <= 0) continue;
+                                const weight = key === origin.sectionIndex ? 1 : .5;
+                                const shift = weight*Math.min(420,gap)/Math.max(d,450);
+                                sx += shift*dx;
+                                sy += shift*dy;
+                            }
+                            for (const p of members) { p.x += sx; p.y += sy; }
+                            a.shift = {sx,sy};
+                        }
+                        for (const center of centers.values()) {
+                            if (!center.shift) continue;
+                            center.x += center.shift.sx;
+                            center.y += center.shift.sy;
+                        }
+                    }
+                }
+                // Screen-space separation must never pull the pivot away from the camera target.
+                const shiftX = cameraX-current.x, shiftY = cameraY-current.y;
+                for (const p of nodes) { p.x += shiftX; p.y += shiftY; }
+                for (const center of centers.values()) { center.x += shiftX; center.y += shiftY; }
+                for (const p of nodes) p.group.setAttribute("transform", `translate(${p.x} ${p.y})`);
+                updateEdges();
+            }
+            function updateEdges(light = 1) {
+                edges.forEach(([a,b], i) => {
+                    const line = lines[i];
+                    if (line.classList.contains("graph-curve")) {
+                        // Route links between the same sections through a common bend.
+                        // Bend around the pivot when neither end belongs to its section.
+                        const from = centers.get(a.sectionIndex), to = centers.get(b.sectionIndex);
+                        const lift = a.section === current.section || b.section === current.section ? .5 : .7;
+                        const mx = (from.x+to.x)*lift, my = (from.y+to.y)*lift;
+                        const dx = (to.x-from.x)*.18, dy = (to.y-from.y)*.18;
+                        line.setAttribute("d", `M${a.x} ${a.y} Q${mx-dx} ${my-dy} ${mx} ${my} T${b.x} ${b.y}`);
+                        return;
+                    }
+                    const source = b === current ? b : a, target = b === current ? a : b;
+                    const progress = source === current ? light : 1;
+                    line.setAttribute("x1", source.x);
+                    line.setAttribute("y1", source.y);
+                    line.setAttribute("x2", source.x+(target.x-source.x)*progress);
+                    line.setAttribute("y2", source.y+(target.y-source.y)*progress);
+                });
+            }
+            project();
+            const link = document.createElement("a");
+            link.href = current.href;
+            link.textContent = current.title + " ↗";
+            detail.replaceChildren(link, " · " + current.neighbors.size + " connected · " + nodes.length + " shown");
+            if (current.neighbors.size) {
+                const neighbors = document.createElement("select");
+                neighbors.setAttribute("aria-label", "Explore a connected page");
+                neighbors.add(new Option("Connected pages…", ""));
+                for (const page of current.neighbors) neighbors.add(new Option(page.title + " · " + decodeURIComponent(page.url), page.url));
+                neighbors.onchange = () => {
+                    if (!neighbors.value) return;
+                    visit(byUrl.get(neighbors.value));
+                    (detail.querySelector("select") || select).focus();
+                };
+                detail.append(neighbors);
+            }
+            let width, height, fitted;
+            const fitScale = () => Math.min(1.6, (width-(grouped && width > 500 ? 88 : 48))/bounds.width,
+                (height-(grouped && width > 500 ? 106 : 60))/bounds.height);
+            let bounds;
+            resize = () => {
+                finish();
+                if (svg.clientWidth <= 48 || svg.clientHeight <= 60) return;
+                if (!fitted) return fit.onclick();
+                if (width === svg.clientWidth && height === svg.clientHeight) return draw();
+                const cx = (width/2-x)/zoom, cy = (height/2-y)/zoom;
+                width = svg.clientWidth;
+                height = svg.clientHeight;
+                zoom *= fitScale()/fitted;
+                fitted = fitScale();
+                x = width/2-cx*zoom;
+                y = height/2-cy*zoom;
+                draw();
+            };
+            fit.onclick = () => {
+                finish();
+                if (spatial) { cameraX = cameraY = 0; project(); }
+                for (const p of nodes) {
+                    p.label.removeAttribute("transform");
+                    p.halo.removeAttribute("r");
+                    p.core.removeAttribute("r");
+                    p.hit.setAttribute("r", 15);
+                    p.dot.removeAttribute("transform");
+                    if (p === current) p.ring.removeAttribute("transform");
+                }
+                width = svg.clientWidth;
+                height = svg.clientHeight;
+                if (width <= 48 || height <= 60) return;
+                for (const {boundary, caption} of regions) { boundary.removeAttribute("rx"); boundary.removeAttribute("ry"); caption.removeAttribute("transform"); }
+                bounds = layer.getBBox();
+                if (spatial) {
+                    const rx = Math.max(12, -bounds.x, bounds.x + bounds.width);
+                    const ry = Math.max(12, -bounds.y, bounds.y + bounds.height);
+                    bounds = {x:-rx, y:-ry, width:2*rx, height:2*ry};
+                }
+                zoom = fitted = fitScale();
+                x = (svg.clientWidth-bounds.width*zoom)/2 - bounds.x*zoom;
+                y = (svg.clientHeight-bounds.height*zoom)/2 - bounds.y*zoom;
+                draw();
+            };
+            fit.onclick();
+            snapshot = () => ({current, nearby, spatial, panning, highlighted, yaw, pitch, cameraX, cameraY,
+                zoom, x, y, width, height, fitted, bounds});
+            if (previous) {
+                ({cameraX, cameraY, zoom, x, y, width, height, fitted, bounds} = previous);
+                project();
+                resize();
+            } else if (start && fitted) {
+                // Frame the new pivot and its neighbors. The overview keeps the same
+                // section layout across visits, so the surrounding pages stay familiar.
+                if (!nearby) {
+                    let rx = 1, ry = 1;
+                    for (const p of current.neighbors) {
+                        rx = Math.max(rx, Math.abs(p.x));
+                        ry = Math.max(ry, Math.abs(p.y));
+                    }
+                    const framing = Math.min((width-90)/(2*rx), (height-90)/(2*ry));
+                    zoom = Math.max(fitted, Math.min(history.at(-1).zoom*1.25, framing, fitted*2.6));
+                    x = width/2;
+                    y = height/2;
+                }
+                draw();
+                if (!reduced.matches) glide(start);
+            }
+
+            function glide(start) {
+                const end = nodes.map(p => ({x:p.x, y:p.y}));
+                let frame;
+                const since = performance.now();
+                host.classList.add("gliding");
+                function paint(move, light) {
+                    nodes.forEach((p,i) => {
+                        const from = start.get(p) || start.get(current);
+                        if (!from) return;
+                        p.x = end[i].x + ((from.x-x)/zoom-end[i].x)*(1-move);
+                        p.y = end[i].y + ((from.y-y)/zoom-end[i].y)*(1-move);
+                        p.group.setAttribute("transform", `translate(${p.x} ${p.y})`);
+                    });
+                    updateEdges(light);
+                    draw();
+                }
+                finish = () => {
+                    cancelAnimationFrame(frame);
+                    host.classList.remove("gliding");
+                    finish = () => {};
+                    project();
+                    draw();
+                };
+                function tick(now) {
+                    const elapsed = Math.max(0, now-since);
+                    if (elapsed >= 650) return finish();
+                    const t = Math.min(1, elapsed/320);
+                    paint(t*t*(3-2*t), Math.max(0, (elapsed-260)/390));
+                    frame = requestAnimationFrame(tick);
+                }
+                tick(since);
+            }
+            function draw() {
+                layer.setAttribute("transform", `translate(${x} ${y}) scale(${zoom})`);
+                // Index occupied space in horizontal strips so labels avoid both markers and other labels.
+                const rows = new Map();
+                function reserve(left, top, halfWidth, halfHeight, force) {
+                    const first = Math.floor((top-halfHeight)/20);
+                    const last = Math.floor((top+halfHeight)/20);
+                    if (!force) {
+                        if (left < halfWidth || left > width-halfWidth || top < 10 || top > height-10) return false;
+                        for (let row = first; row <= last; row++) {
+                            if (rows.get(row)?.some(b => Math.abs(b.left-left) < halfWidth+b.halfWidth &&
+                                Math.abs(b.top-top) < halfHeight+b.halfHeight)) return false;
+                        }
+                    }
+                    for (let row = first; row <= last; row++) {
+                        if (!rows.has(row)) rows.set(row, []);
+                        rows.get(row).push({left, top, halfWidth, halfHeight});
+                    }
+                    return true;
+                }
+                for (const p of nodes) {
+                    const compact = grouped ? Math.max(.65, Math.min(1, width/720)) : 1;
+                    p.markerScale = p === current ? 1 : Math.min(1.6,p.depthScale)*compact;
+                    const radius = p === current ? 12 : 7*p.markerScale;
+                    reserve(p.x*zoom+x, p.y*zoom+y, radius, radius, true);
+                }
+                // Soft section clouds follow their projected bounds without obscuring crossings.
+                for (const {members, boundary, caption, half} of regions) {
+                    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+                    for (const p of members) {
+                        x1 = Math.min(x1,p.x);
+                        x2 = Math.max(x2,p.x);
+                        y1 = Math.min(y1,p.y);
+                        y2 = Math.max(y2,p.y);
+                    }
+                    const left = (x1+x2)/2, top = y1-36/zoom;
+                    const margin = Math.min(96,width*.08)/zoom;
+                    boundary.setAttribute("cx", left);
+                    boundary.setAttribute("cy", (y1+y2)/2);
+                    boundary.setAttribute("rx", (x2-x1)*.86 + margin);
+                    boundary.setAttribute("ry", (y2-y1)*.86 + margin);
+                    const show = width > 460 && reserve(left*zoom+x, top*zoom+y, half, 10, false);
+                    caption.setAttribute("transform", `translate(${left} ${top}) scale(${1/zoom})`);
+                    caption.style.visibility = show ? "visible" : "hidden";
+                }
+                for (const p of new Set([current, ...current.neighbors, ...nodes])) {
+                    const left = p.x*zoom+x, top = p.y*zoom+y;
+                    const important = p === current || current.neighbors.has(p);
+                    const gap = Math.max(19, Math.ceil(12 + 7*p.markerScale));
+                    const choices = [[0,gap], [0,-gap]];
+                    if (important) {
+                        const side = p.halfWidth + 14;
+                        choices.push([side,0], [-side,0], [0,34], [0,-34]);
+                    }
+                    const offset = choices.find(([dx,dy]) => reserve(left+dx, top+dy, p.halfWidth, important ? 10 : 11, false));
+                    if (!offset && p === current) reserve(left, top+22, p.halfWidth, 9, true);
+                    p.label.setAttribute("x", offset?.[0] ?? 0);
+                    p.label.setAttribute("y", (offset?.[1] ?? 22)+4);
+                    p.hit.setAttribute("r", 12/zoom);
+                    const size = p === current ? 1.15 : .65 + Math.min(.38, p.neighbors.size * .04);
+                    p.halo.setAttribute("r", (p === current ? 48 : 25*size*p.markerScale)/zoom);
+                    p.core.setAttribute("r", 2.8*size*p.markerScale/zoom);
+                    p.dot.setAttribute("transform", `scale(${size*p.markerScale/zoom})`);
+                    if (p === current) p.ring.setAttribute("transform", `scale(${1/zoom})`);
+                    p.label.setAttribute("transform", `scale(${1/zoom})`);
+                    p.label.setAttribute("visibility", offset || p === current ? "visible" : "hidden");
+                }
+            }
+            function scale(factor, cx = svg.clientWidth/2, cy = svg.clientHeight/2) {
+                finish();
+                if (spatial) { cx = x; cy = y; }
+                const next = Math.max(.02, Math.min(6, zoom*factor));
+                x = cx + (x-cx)*next/zoom;
+                y = cy + (y-cy)*next/zoom;
+                zoom = next;
+                draw();
+            }
+            minus.onclick = () => scale(.8);
+            plus.onclick = () => scale(1.25);
+            svg.onwheel = e => {
+                e.preventDefault();
+                const rect = svg.getBoundingClientRect();
+                scale(e.deltaY < 0 ? 1.12 : 1/1.12, e.clientX-rect.left, e.clientY-rect.top);
+            };
+            svg.onkeydown = e => {
+                finish();
+                const directions = {ArrowLeft:[1,0], ArrowRight:[-1,0], ArrowUp:[0,1], ArrowDown:[0,-1]};
+                if (Object.hasOwn(directions, e.key)) {
+                    const [dx,dy] = directions[e.key];
+                    if (!spatial) {
+                        x += dx*35;
+                        y += dy*35;
+                    } else if (panning || e.shiftKey) {
+                        cameraX += dx*35/zoom;
+                        cameraY += dy*35/zoom;
+                    } else {
+                        yaw -= dx*.12;
+                        pitch -= dy*.12;
+                    }
+                    if (spatial) project();
+                    draw();
+                } else if (e.key === "+" || e.key === "=") scale(1.25);
+                else if (e.key === "-") scale(.8);
+                else return;
+                e.preventDefault();
+            };
+            svg.onpointerdown = e => {
+                finish();
+                for (const line of lines) line.classList.remove("traced");
+                e.target.setPointerCapture(e.pointerId);
+                drag = {id:e.pointerId, yaw, pitch, cameraX, cameraY, pan:panning || e.shiftKey, x:e.clientX-x, y:e.clientY-y};
+            };
+            svg.onpointermove = e => {
+                if (drag?.id !== e.pointerId) return;
+                if (Math.hypot(e.clientX-drag.x-x,e.clientY-drag.y-y)>3) drag.moved = true;
+                if (!drag.moved) return;
+                if (spatial) {
+                    const dx = e.clientX-drag.x-x, dy = e.clientY-drag.y-y;
+                    if (drag.pan) {
+                        cameraX = drag.cameraX + dx/zoom;
+                        cameraY = drag.cameraY + dy/zoom;
+                    } else {
+                        yaw = drag.yaw + dx*.008;
+                        pitch = drag.pitch + dy*.008;
+                    }
+                    project();
+                    draw();
+                    return;
+                }
+                x = e.clientX-drag.x;
+                y = e.clientY-drag.y;
+                draw();
+            };
+            svg.onlostpointercapture = () => { if (drag) drag.id = null; };
+        }
+        function pull(p, q, strength) {
+            const dx = (q.x-p.x)*strength, dy = (q.y-p.y)*strength;
+            const dz = (q.z-p.z)*strength;
+            p.dz += dz;
+            q.dz -= dz;
+            p.dx += dx;
+            p.dy += dy;
+            q.dx -= dx;
+            q.dy -= dy;
+        }
+        select.onchange = () => visit(byUrl.get(select.value));
+        local.onclick = () => { nearby = !nearby; render(); };
+        depth.onclick = () => { spatial = !spatial; render(); };
+        render();
+        new ResizeObserver(() => resize()).observe(svg);
+    }
+})();

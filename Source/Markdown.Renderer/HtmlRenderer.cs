@@ -196,6 +196,12 @@ public partial class HtmlRenderer
         _mainCssVersion = WriteCssFileTo(cssFilePath);
     }
 
+    public void WriteGraph(string json)
+    {
+        if (_basePath is not null)
+            _siteAssets.Replace("_mdu/graph.js", $"window.mduGraph = {json};");
+    }
+
     public void PrepareNavigation(IReadOnlyList<NavigationItem> items)
     {
         if (_basePath is null) return;
@@ -519,6 +525,10 @@ public partial class HtmlRenderer
                     : string.Empty)
                 + (providersForSettings.Count > 0 ? _siteAssets.Script("media", () => MediaLinkEmbedder.Script, prefix) : string.Empty)
                 + (hasOpenApiInteractiveContent ? _siteAssets.Script("openapi", () => OpenApiResponseScript, prefix) : string.Empty)
+                + (renderedMarkdown.Contains("class=\"page-graph\"", StringComparison.Ordinal)
+                    ? $"<script src=\"{HtmlEncoder.Default.Encode(prefix)}_mdu/graph.js\"></script>"
+                      + _siteAssets.Script("page-graph", () => Resources.ScriptContent("graph"), prefix)
+                    : string.Empty)
                 + heroScripts
                 + (dashboard is null ? string.Empty : _siteAssets.Script("dashboard", () => Dashboard.Script, prefix))
                 + (hasIsometricDiagram ? _siteAssets.Script("isometric-diagram", Resources.IsometricDiagramScriptContent, prefix) : string.Empty)
