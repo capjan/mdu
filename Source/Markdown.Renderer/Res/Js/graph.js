@@ -151,13 +151,20 @@
                 class:"graph-symbol group-" + (index % 8)});
         }
         let highlighted = null;
+        // With many groups, the largest stay as chips and the rest wait behind a
+        // "more" chip with a filter, so the legend never becomes a wall of buttons.
+        const chipLimit = 6;
+        let pinnedGroup = null;
         function showGroups(nodes, choose) {
             legend.replaceChildren();
             const counts = new Map();
             for (const p of nodes) counts.set(p.sectionIndex, (counts.get(p.sectionIndex) || 0) + 1);
             if (!counts.has(highlighted)) highlighted = null;
-            sections.forEach((section, index) => {
-                if (!counts.has(index)) return;
+            const ranked = [...counts.keys()].sort((a,b) => counts.get(b)-counts.get(a) || a-b);
+            const shownGroups = new Set(ranked.length > chipLimit ? ranked.slice(0, chipLimit-1) : ranked);
+            for (const index of [current.sectionIndex, highlighted, pinnedGroup])
+                if (counts.has(index)) shownGroups.add(index);
+            const chip = (section, index) => {
                 const item = document.createElement("button");
                 item.className = "group-" + index%8;
                 if (index === current.sectionIndex) item.setAttribute("aria-current", "true");
@@ -171,8 +178,80 @@
                 const count = document.createElement("small");
                 count.textContent = counts.get(index);
                 item.append(count);
-                legend.append(item);
+                return item;
+            };
+            sections.forEach((section, index) => {
+                if (shownGroups.has(index)) legend.append(chip(section, index));
             });
+            const rest = sections.map((section, index) => ({section, index})).filter(({index}) => counts.has(index) && !shownGroups.has(index));
+            if (!rest.length) return;
+            const more = document.createElement("div");
+            more.className = "graph-more";
+            const toggle = document.createElement("button");
+            toggle.type = "button";
+            toggle.className = "graph-more-toggle";
+            toggle.textContent = `+${rest.length} more`;
+            toggle.setAttribute("aria-expanded", "false");
+            toggle.setAttribute("aria-label", `${rest.length} more groups`);
+            const panel = document.createElement("div");
+            panel.className = "graph-more-panel";
+            panel.hidden = true;
+            const filter = document.createElement("input");
+            filter.type = "search";
+            filter.placeholder = "Filter groups";
+            filter.setAttribute("aria-label", "Filter groups");
+            const list = document.createElement("div");
+            list.className = "graph-more-list";
+            const items = rest.map(({section, index}) => {
+                const item = chip(section, index);
+                item.onclick = () => {
+                    close(false);
+                    pinnedGroup = index;
+                    showGroups(nodes, choose);
+                    choose(index);
+                    legend.querySelector(`[data-index="${index}"]`)?.focus();
+                };
+                return item;
+            });
+            list.append(...items);
+            filter.oninput = () => {
+                const query = filter.value.trim().toLowerCase();
+                for (const item of items) item.hidden = Boolean(query) && !item.textContent.toLowerCase().includes(query);
+            };
+            panel.append(filter, list);
+            more.append(toggle, panel);
+            legend.append(more);
+            const outside = e => { if (!more.contains(e.target)) close(false); };
+            function close(refocus) {
+                panel.hidden = true;
+                toggle.setAttribute("aria-expanded", "false");
+                document.removeEventListener("pointerdown", outside, true);
+                if (refocus) toggle.focus();
+            }
+            toggle.onclick = () => {
+                if (!panel.hidden) return close(true);
+                panel.hidden = false;
+                // Open under the chip, kept inside the legend's width.
+                panel.style.left = Math.max(0, Math.min(toggle.offsetLeft, legend.clientWidth-panel.offsetWidth)) + "px";
+                panel.style.top = toggle.offsetTop + toggle.offsetHeight + 6 + "px";
+                toggle.setAttribute("aria-expanded", "true");
+                filter.value = "";
+                filter.oninput();
+                filter.focus();
+                document.addEventListener("pointerdown", outside, true);
+            };
+            panel.onkeydown = e => {
+                if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); }
+                else if (e.key === "Enter" && e.target === filter) {
+                    e.preventDefault();
+                    items.find(item => !item.hidden)?.click();
+                } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    const focusable = [filter, ...items.filter(item => !item.hidden)];
+                    const at = focusable.indexOf(document.activeElement);
+                    focusable[(at + (e.key === "ArrowDown" ? 1 : -1) + focusable.length) % focusable.length].focus();
+                }
+            };
         }
         for (const page of pages) {
             for (const url of page.links) {
@@ -587,7 +666,7 @@
             function highlight() {
                 const active = highlighted !== null;
                 host.classList.toggle("highlighting", active);
-                for (const chip of legend.children)
+                for (const chip of legend.querySelectorAll(":scope > [data-index]"))
                     chip.setAttribute("aria-pressed", Number(chip.dataset.index) === highlighted);
                 for (const p of nodes) {
                     const outside = active && p.sectionIndex !== highlighted;
@@ -994,6 +1073,9 @@
                     caption.setAttribute("transform", `translate(${left} ${top}) scale(${1/zoom})`);
                     caption.style.visibility = show ? "visible" : "hidden";
                 }
+                // Symbols shrink when zooming out and grow a little when zooming in,
+                // so a distant graph reads as a fine pattern instead of clumps.
+                const closeness = fitted ? Math.min(1.4, Math.max(.4, (zoom/fitted)**.65)) : 1;
                 for (const p of new Set([current, ...linked, ...nodes])) {
                     const left = p.x*zoom+x, top = p.y*zoom+y;
                     const important = p === current || current.neighbors.has(p);
@@ -1005,17 +1087,17 @@
                     }
                     // Name the selected page, its neighbors and the hubs of the site; the
                     // other names appear on hover, so the picture stays calm.
-                    const named = important || p.neighbors.size >= 6;
+                    const named = p === current || (closeness > .7 && (important || p.neighbors.size >= 6));
                     const offset = named && choices.find(([dx,dy]) => reserve(left+dx, top+dy, p.halfWidth, important ? 10 : 11, false));
                     if (!offset && p === current) reserve(left, top+22, p.halfWidth, 9, true);
                     p.label.setAttribute("x", offset?.[0] ?? 0);
                     p.label.setAttribute("y", (offset?.[1] ?? 22)+4);
                     p.hit.setAttribute("r", 12/zoom);
-                    const size = p === current ? 1.15 : .65 + Math.min(.38, p.neighbors.size * .04);
-                    p.halo.setAttribute("r", (p === current ? 34 : 15*size*p.markerScale)/zoom);
+                    const size = (p === current ? 1.15 : .65 + Math.min(.38, p.neighbors.size * .04)) * closeness;
+                    p.halo.setAttribute("r", (p === current ? 34*closeness : 15*size*p.markerScale)/zoom);
                     p.core.setAttribute("r", 2.8*size*p.markerScale/zoom);
                     p.dot.setAttribute("transform", `scale(${size*p.markerScale/zoom})`);
-                    if (p === current) p.ring.setAttribute("transform", `scale(${1/zoom})`);
+                    if (p === current) p.ring.setAttribute("transform", `scale(${Math.max(.6, closeness)/zoom})`);
                     p.label.setAttribute("transform", `scale(${1/zoom})`);
                     p.label.setAttribute("visibility", offset || p === current ? "visible" : "hidden");
                 }

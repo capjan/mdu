@@ -26,7 +26,7 @@ The optional line accepts exactly `scope: site` (the default) or `scope: local`.
 
 ## Explore
 
-The legend groups pages by the first folder in their published path. **Site root** covers pages outside those folders. Each entry shows a color, symbol, and count of visible pages. The picker includes paths so you can also identify groups by name. Colors and symbols repeat on sites with many sections. A ring marks the selected page.
+The legend groups pages by the first folder in their published path. **Site root** covers pages outside those folders. Each entry shows a color, symbol, and count of visible pages. The picker includes paths so you can also identify groups by name. Colors and symbols repeat on sites with many sections. With more than six groups, the largest stay in the legend and the others wait behind a **more** entry; it opens a list with a filter field, and a group chosen there joins the legend. A ring marks the selected page.
 
 Choose a group in the legend to highlight its pages and connections in either view. Links to other groups stay visible. The view glides to the group until it fills the middle of the graph. Choose another group to switch, or the same one to clear the highlight and glide back to where you were. With the keyboard, Tab to a group and press Enter or Space.
 
@@ -44,7 +44,7 @@ Choose a group in the legend to highlight its pages and connections in either vi
 
 ## 3D and flat view
 
-Both views group pages into softly colored clouds. Every glowing point represents a page. An outline in the legend identifies the selected section. Colored lines stay within a section, and curved lines connect different sections. Select a page to highlight its direct links. You can also hover over a symbol to trace its links and show the names of the pages at their ends without changing the selection.
+Both views group pages into softly colored clouds. Every symbol represents a page, and only the selected page glows. Only the selected page, its neighbors and the pages with many links show their names; hover over a symbol to see any other name. Symbols shrink as you zoom out and grow as you zoom in, so a distant view stays a fine pattern. An outline in the legend identifies the selected section. Colored lines stay within a section, and curved lines connect different sections. Select a page to highlight its direct links. You can also hover over a symbol to trace its links and show the names of the pages at their ends without changing the selection.
 
 The graph opens in 3D to show how sections connect in space. MDU positions pages along three axes using their folders and links. Nearby symbols appear larger. Select a page to center it and highlight its connections, then drag the background or use the arrow keys to orbit around it. Release a drag with a flick and the galaxy keeps turning until it slows to a stop. Zoom moves toward the selected page. Choose **Fit** after rotating if pages move out of view. **Neighbors** and the step settings work in both views.
 

@@ -6118,6 +6118,38 @@ body:has(.image-lightbox[open]) {
     color: var(--control-current);
 }
 .graph-legend svg { flex: none; }
+.graph-legend { position: relative; }
+.graph-more { display: contents; }
+.graph-legend .graph-more-toggle {
+    background: var(--surface-current);
+    color: var(--control-rest);
+    font-variant-numeric: tabular-nums;
+}
+.graph-legend .graph-more-toggle[aria-expanded=true] { color: var(--control-current); background: var(--control-current-fill); }
+.graph-more-panel {
+    position: absolute;
+    z-index: 30;
+    width: min(300px, 100%);
+    box-sizing: border-box;
+    padding: .4rem;
+    border-radius: 12px;
+    background: var(--page-background);
+    box-shadow: 0 10px 32px rgb(0 0 0 / .18), 0 2px 6px rgb(0 0 0 / .08);
+}
+.graph-more-panel input {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 32px;
+    margin-bottom: .35rem;
+    padding: 0 .6rem;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface-current);
+    color: var(--text-primary);
+    font: inherit;
+}
+.graph-more-list { display: flex; flex-wrap: wrap; gap: .35rem; max-height: 220px; overflow: auto; padding: 2px; }
+.graph-more-list button[hidden] { display: none; }
 .graph-legend small { color: var(--text-secondary); font-size: .75rem; font-variant-numeric: tabular-nums; }
 
 .graph-stage { position: relative; }
