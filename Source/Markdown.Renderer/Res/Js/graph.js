@@ -263,6 +263,9 @@
             const counts = new Map();
             for (const p of nodes) counts.set(p.sectionIndex, (counts.get(p.sectionIndex) || 0) + 1);
             if (!counts.has(highlighted)) highlighted = null;
+            // A single group has nothing to tell apart, so its legend stays away.
+            legend.hidden = counts.size < 2;
+            if (legend.hidden) return;
             const ranked = [...counts.keys()].sort((a,b) => counts.get(b)-counts.get(a) || a-b);
             const shownGroups = new Set(ranked.length > chipLimit ? ranked.slice(0, chipLimit-1) : ranked);
             for (const index of [current.sectionIndex, highlighted, pinnedGroup])
