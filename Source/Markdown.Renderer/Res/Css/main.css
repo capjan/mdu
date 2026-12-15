@@ -6111,7 +6111,7 @@ body:has(.image-lightbox[open]) {
     font: inherit;
     cursor: pointer;
 }
-.graph-legend button:hover { color: var(--link); }
+.graph-legend button:hover { color: var(--link); background: color-mix(in srgb, var(--group) 16%, transparent); }
 .graph-legend button[aria-current] { font-weight: 600; }
 .graph-legend button[aria-pressed=true] {
     background: color-mix(in srgb, var(--group) 26%, var(--page-background));
@@ -6160,8 +6160,10 @@ body:has(.image-lightbox[open]) {
     border-radius: 12px;
     touch-action: none;
     cursor: grab;
-    /* A calm, deep field: no star dust, just a soft light in the middle. */
-    background: radial-gradient(ellipse at center, light-dark(#fdfdff, #131a2c), light-dark(#ffffff, #090c15) 75%);
+    /* A calm, deep field with a faint glow in the color of the selected page's group. */
+    background:
+        radial-gradient(circle at 50% 50%, light-dark(color-mix(in srgb, var(--group, transparent) 6%, transparent), color-mix(in srgb, var(--group, transparent) 12%, transparent)), transparent 58%),
+        radial-gradient(ellipse at center, light-dark(#fdfdff, #131a2c), light-dark(#ffffff, #090c15) 75%);
 }
 .page-graph.dragging .graph-canvas, .page-graph.dragging .graph-canvas * { cursor: grabbing; }
 .page-graph .graph-pivot {
@@ -6369,11 +6371,20 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
 .page-graph .graph-core { fill: white; pointer-events: none; }
 /* Only the selected page shines; the others rest as plain symbols. */
 .page-graph g:not(.selected) > .graph-core { display: none; }
-.page-graph text { font: 12px system-ui; stroke: var(--page-background); stroke-width: 4; paint-order: stroke; }
+.page-graph text {
+    font: 500 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    letter-spacing: .01em;
+    stroke: var(--page-background);
+    stroke-width: 3.5;
+    stroke-linejoin: round;
+    paint-order: stroke;
+}
 .page-graph g:not(.selected):not(.connected):not(.graph-region) > text { fill: var(--text-body); }
 .page-graph .connected text { font-weight: 600; }
-.page-graph .selected text { font-size: 13px; font-weight: 700; }
+.page-graph .selected text { font-size: 13px; font-weight: 650; letter-spacing: 0; }
 .page-graph g:not(.graph-region):hover > text, .page-graph g.traced > text { visibility: visible; }
+/* A page answers the pointer with a brighter glow rather than an outline. */
+.page-graph g:not(.graph-region):not(.selected):hover > .graph-halo { opacity: .7; }
 
 /* Sections. */
 .page-graph .graph-region { pointer-events: none; cursor: inherit; }
@@ -6410,4 +6421,13 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
     .page-graph:not(.dragging) .graph-canvas line,
     .page-graph:not(.dragging) .graph-canvas path.graph-curve { transition: opacity .25s ease-out; }
     .page-graph.exploring:not(.gliding) g.connected text { transition: opacity .16s ease-out; }
+    .page-graph .graph-halo { transition: opacity .2s ease-out; }
+    .graph-legend button { transition: background-color .2s ease-out, color .2s ease-out; }
+    /* The selected page breathes slowly, so the eye finds it without a marker line. */
+    .page-graph .selected .graph-halo { animation: graph-breathe 3.6s ease-in-out infinite; }
+    @keyframes graph-breathe { 50% { opacity: .42; } }
+    /* On first sight the pages fade in from the middle outwards. */
+    .page-graph.appearing .graph-canvas g g:not(.graph-region),
+    .page-graph.appearing .graph-region { animation: graph-appear .7s ease-out backwards; animation-delay: calc(var(--order, 0) * 4ms); }
+    @keyframes graph-appear { from { opacity: 0; } }
 }

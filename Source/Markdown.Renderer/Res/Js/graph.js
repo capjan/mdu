@@ -523,6 +523,8 @@
             tagSelect.value = tagFilter;
             const nodes = selectNodes();
             showGroups(nodes, chooseGroup);
+            // The field behind the graph takes on the color of the selected page's group.
+            svg.setAttribute("class", "graph-canvas group-" + current.sectionIndex%8);
             const visible = new Set(nodes);
             // Direct neighbors a tag filter hides take no part in labels or framing.
             const linked = new Set([...current.neighbors].filter(p => visible.has(p)));
@@ -639,6 +641,7 @@
                     class:p === current ? "selected" : current.neighbors.has(p) ? "connected" : ""});
                 p.group = group;
                 group.classList.add("group-" + p.sectionIndex%8);
+                group.style.setProperty("--order", Math.min(150, Math.round(Math.hypot(p.x-current.x, p.y-current.y)/12)));
                 element("title", group).textContent = p.title + " · " + decodeURIComponent(p.url);
                 p.hit = element("circle", group, {r:15, fill:"transparent"});
                 if (p === current) p.ring = element("circle", group, {r:12, class:"graph-ring"});
@@ -1355,7 +1358,9 @@
             spatial = !spatial;
             render(null, null, from);
         };
+        host.classList.add("appearing");
         render();
+        setTimeout(() => host.classList.remove("appearing"), 1400);
         new ResizeObserver(() => resize()).observe(svg);
     }
 })();
