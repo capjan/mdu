@@ -1183,8 +1183,17 @@
                 if (!nearby) rest(true);
                 return true;
             };
+            // Inside the chosen group's cloud the reader is still looking at that group,
+            // so only a click beyond it releases.
+            const inChosenCloud = e => {
+                const cloud = layer.querySelector(".graph-region.chosen ellipse")?.getBoundingClientRect();
+                if (!cloud?.width) return false;
+                const dx = (e.clientX - cloud.x - cloud.width/2) / (cloud.width/2);
+                const dy = (e.clientY - cloud.y - cloud.height/2) / (cloud.height/2);
+                return dx*dx + dy*dy <= 1;
+            };
             svg.onclick = e => {
-                if (drag?.moved || longPressed || nodes.some(p => p.group.contains(e.target))) return;
+                if (drag?.moved || longPressed || nodes.some(p => p.group.contains(e.target)) || inChosenCloud(e)) return;
                 release();
             };
             svg.onkeydown = e => {
