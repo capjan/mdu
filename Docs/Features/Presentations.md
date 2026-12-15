@@ -8,7 +8,7 @@ slides:
 
 # Presentations
 
-Write a slide deck in Markdown and publish it alongside your documentation.
+Write, present, and share a slide deck from one Markdown file.
 
 [MDU features](README.md)
 
@@ -22,7 +22,7 @@ Write a slide deck in Markdown and publish it alongside your documentation.
 
 ## Write a deck
 
-Set `layout: slides` in the front matter. Add `---` on its own line with a blank line on each side to start the next slide.
+Set `layout: slides` in the front matter. Separate slides with `---` and a blank line on either side.
 
 ```markdown
 First slide
@@ -32,7 +32,7 @@ First slide
 Second slide
 ```
 
-The canvas defaults to 1920 × 1080 and scales to fit the window. Set `slides.width` and `slides.height` to change its dimensions.
+Default canvas: **1920 × 1080**. Set `slides.width` and `slides.height` for a custom size.
 
 ---
 
@@ -42,19 +42,17 @@ The canvas defaults to 1920 × 1080 and scales to fit the window. Set `slides.wi
 | --- | --- |
 | ++right++, ++down++, ++page-down++, ++space++ | Next slide |
 | ++left++, ++up++, ++page-up++, ++shift+space++ | Previous slide |
-| ++option+left++ or ++option+up++ | Back five slides |
-| ++option+right++ or ++option+down++ | Forward five slides |
-| ++home++, ++cmd+left++, ++cmd+up++ | First slide |
-| ++end++, ++cmd+right++, ++cmd+down++ | Last slide |
+| ++option+left++ / ++option+right++ | Jump back / forward five slides |
+| ++cmd+left++ / ++cmd+right++ | Jump to first / last slide |
 | ++f++ | Toggle fullscreen |
 | ++s++ | Open presenter view |
 | ++p++ | Show or hide the controls bar |
 | ++b++ or `.` | Toggle a blank screen in the current theme |
 
-Open [slide 3](#/3) directly using its URL fragment.
-
 > [!SPEAKER]
 > **Try a presentation remote.** Most remotes send Page Up and Page Down or the up and down arrow keys.
+> Up and Down also work with Option and Cmd. Home and End go to the first and last slide.
+> To share a specific slide, copy its URL with the slide number, as in [slide 3](#/3).
 
 ---
 
@@ -78,25 +76,28 @@ Open [slide 3](#/3) directly using its URL fragment.
 
 ## Publish
 
-- Preview with `mdu serve` and publish with `mdu render`.
-- Use **Download slides as PDF** in the controls bar to save one PDF page per slide.
-- Use local assets to present offline. The deck inherits the site theme.
-- Check every slide in the preview. A message appears when content extends beyond the canvas.
+- **Preview** with `mdu serve`.
+- **Publish** with `mdu render`.
+- **Share** with **Download slides as PDF**.
 
-Add speaker notes with a top-level `> [!SPEAKER]` block. Notes are available in the presenter view and in the published HTML source.
+**Speaker notes remain readable in the published HTML source.** Keep sensitive information out of them.
 
-> [!TIP]
-> Use the same Markdown callouts and static diagrams you use in documentation.
+> [!SPEAKER]
+> Check the preview for slides that overflow. Local assets let you present offline.
+>
+> Write notes in a top-level `> [!SPEAKER]` block. They appear in presenter view.
+>
+> Set `slides.logo: false` to hide the logo. The PDF uses the local light-theme SVG logo when configured.
 
-Set `slides.logo: false` in the deck's front matter to hide the site logo. The PDF uses the local light-theme SVG logo when configured.
+[MDU publishing guide](../Publish/README.md)
 
 ---
 
 ## Hide the controls bar
 
-Click **×** in the controls bar to hide it, or press ++p++ to show or hide it. You can still navigate with the keyboard.
+Press ++p++ to toggle the controls. Click **×** to hide them.
 
-Set `slides.progress` to `false` in the deck's front matter to start with the bar hidden.
+To start with the controls hidden, set:
 
 ```yaml
 layout: slides
@@ -127,6 +128,6 @@ xychart
 mdu pdf Docs Presentations.pdf --page Features/Presentations.md
 ```
 
-The export uses one page per slide at the deck's aspect ratio. Speaker notes stay in the presenter view.
+One PDF page per slide, in the deck's aspect ratio.
 
-Set `slides.pdf: false` in the deck's front matter to skip the automatic PDF download. The command above still works.
+Set `slides.pdf: false` to disable the automatic download.
