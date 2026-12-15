@@ -6253,6 +6253,8 @@ body:has(.image-lightbox[open]) {
     .graph-hint { transition: opacity .6s ease-out; }
 }
 .page-graph.graph-used .graph-hint, .page-graph.exploring .graph-hint { opacity: 0; }
+/* Back appears where the hint rests; the hint goes at once instead of fading under it. */
+.page-graph.exploring .graph-hint { transition: none; visibility: hidden; }
 /* Once the graph runs, the status line is for assistive technology only;
    the page menu shows the same. */
 .page-graph:has(.graph-canvas > g) .graph-detail {

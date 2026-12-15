@@ -521,6 +521,8 @@
             back.title = "Back to " + target;
             back.setAttribute("aria-label", back.title);
             host.classList.toggle("exploring", history.length > 0);
+            // Back takes the hint's place, so the hint leaves for good once there is a way back.
+            if (history.length) host.classList.add("graph-used");
             select.value = current.url;
             depth.setAttribute("aria-pressed", !spatial);
             host.classList.toggle("spatial", spatial);
