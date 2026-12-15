@@ -6217,10 +6217,10 @@ body:has(.image-lightbox[open]) {
 .graph-float:hover, .graph-view button:hover { color: var(--link); }
 .page-graph [hidden] { display: none; }
 .graph-view button[aria-pressed=true] { color: var(--control-current); background: var(--control-current-fill); }
-/* Back names what it returns to and sits above the group chips, so they never jump. */
-.graph-back { position: absolute; top: .6rem; left: .6rem; z-index: 3; max-width: min(240px, 45%); padding-right: .65rem; }
+/* Back names what it returns to. It appears in the bottom corner above the page count,
+   where the hint has faded by then, so nothing else moves when it shows. */
+.graph-back { position: absolute; bottom: 1.9rem; left: .5rem; z-index: 3; max-width: min(240px, 45%); padding-right: .65rem; }
 .graph-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.graph-stage:has(.graph-back:not([hidden])) .graph-legend { top: 2.85rem; }
 .graph-expand { position: absolute; top: .6rem; right: .6rem; }
 .graph-view {
     position: absolute;
@@ -6252,7 +6252,7 @@ body:has(.image-lightbox[open]) {
 @media (prefers-reduced-motion: no-preference) {
     .graph-hint { transition: opacity .6s ease-out; }
 }
-.page-graph.graph-used .graph-hint { opacity: 0; }
+.page-graph.graph-used .graph-hint, .page-graph.exploring .graph-hint { opacity: 0; }
 /* Once the graph runs, the status line is for assistive technology only;
    the page menu shows the same. */
 .page-graph:has(.graph-canvas > g) .graph-detail {

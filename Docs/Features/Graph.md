@@ -39,7 +39,7 @@ Choose a group in the legend to highlight its pages and connections in either vi
 - Drag a page to move it. Its connected pages follow on elastic links, so you can pull a cluster apart to see how it hangs together. The layout returns when you choose another page or switch views.
 - Double-click a page to open it.
 - In the flat view, drag the background to pan the whole graph. Scroll over the graph to zoom, or use **+** and **−** in the corner of the graph. **Fit** below them, or a double-click on the background, brings all visible pages back into view.
-- **Back** appears in the top corner of the graph once you have explored. Choose **Enter fullscreen**, the last icon in the bar above the graph, to fill the window. Press Escape or choose **Exit fullscreen** to return. Your selection and view carry over between sizes.
+- **Back** appears in the bottom corner of the graph, above the page count, once you have explored. It names what it returns to, such as the page before, **Whole site** or **All tags**. Choose **Enter fullscreen** in the top corner of the graph to fill the window. Press Escape or choose **Exit fullscreen** to return. Your selection and view carry over between sizes.
 - With keyboard focus on the graph, use the arrow keys to orbit in 3D or pan in the flat view and + or − to zoom. Tab to the link below to open the selection.
 
 ## 3D and flat view
@@ -50,7 +50,7 @@ The graph opens in 3D to show how sections connect in space. MDU positions pages
 
 Hold Shift while dragging or using the arrow keys to pan in 3D, or drag with the middle mouse button. The middle button pans in the flat view too, even over a page. On a touchscreen, turn on **Pan** above the zoom buttons and drag. The toggle works with a mouse and keyboard too. Turn it off to orbit again. The galaxy always turns around the middle of the view: panning carries the pivot along, and a faint dot marks it while you turn or pan. Choosing a page or a group moves the pivot there, and **Fit** returns it to the selected page.
 
-Choose **Flat**, the layered icon next to fullscreen, for a calm overview in which nothing overlaps and every label stays readable. The galaxy tilts down into a flat map, and choosing **Flat** again tilts it back up. To share a link that starts flat, append `?graph=2d` to the page URL before any fragment, for example `Guide.html?graph=2d`. This opens every graph on that page in the flat view.
+Choose **Flat**, the layered icon at the end of the bar above the graph, for a calm overview in which nothing overlaps and every label stays readable. The galaxy tilts down into a flat map, and choosing **Flat** again tilts it back up. To share a link that starts flat, append `?graph=2d` to the page URL before any fragment, for example `Guide.html?graph=2d`. This opens every graph on that page in the flat view.
 
 ## What appears
 
