@@ -950,7 +950,19 @@
         select.onchange = () => visit(byUrl.get(select.value));
         local.onclick = () => { nearby = !nearby; render(); };
         reachSelect.onchange = () => { reach = Number(reachSelect.value); render(); };
-        tagSelect.onchange = () => { tagFilter = tagSelect.value; render(); };
+        // The count on a tag matches what appears: if the selected page lacks the tag,
+        // the best connected page with it becomes the pivot. Back returns to the old one.
+        tagSelect.onchange = () => {
+            finish();
+            history.push(snapshot());
+            tagFilter = tagSelect.value;
+            if (tagFilter && !current.tags?.includes(tagFilter)) {
+                current = pages.filter(p => p.tags?.includes(tagFilter))
+                    .sort((a,b) => b.neighbors.size-a.neighbors.size || a.title.localeCompare(b.title))[0];
+                highlighted = null;
+            }
+            render();
+        };
         depth.onclick = () => {
             finish();
             const from = {zoom, x, y, morph};
