@@ -42,14 +42,14 @@ public class HighlightedCodeBlockRenderer : HtmlObjectRenderer<CodeBlock>
   private static string Graph(string scope) => $"""
       <section class="page-graph" data-scope="{scope}" aria-label="Page graph">
           <div class="graph-tools">
-              <select class="graph-page" aria-label="Explore page"></select>
+              <div class="graph-picker graph-page" data-label="Explore page" data-placeholder="Filter pages"></div>
               <select class="graph-scope" aria-label="Pages shown">
                   <option value="site">Whole site</option>
                   <option value="1">Neighbors</option>
                   <option value="2">2 steps away</option>
                   <option value="3">3 steps away</option>
               </select>
-              <select class="graph-tag" aria-label="Show pages with tag" hidden></select>
+              <div class="graph-picker graph-tag" data-label="Show pages with tag" data-placeholder="Filter tags" hidden></div>
               <button type="button" class="graph-depth" aria-pressed="false" title="Lay the graph flat">Flat</button>
           </div>
           <div class="graph-legend" role="group" aria-label="Page groups"></div>

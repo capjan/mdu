@@ -1,11 +1,131 @@
 (() => {
     const root = new URL("../../", document.currentScript.src);
     if (!window.mduGraph?.length) return;
+    let pickers = 0;
     document.querySelectorAll(".page-graph").forEach(mount);
+
+    // A compact filter picker: the button shows the choice, and opening it gives a
+    // search field over a list that narrows while typing. It scales to large sites
+    // where a native menu would grow too long to scan.
+    function picker(root) {
+        const id = "graph-picker-" + ++pickers;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "graph-picker-button";
+        button.setAttribute("aria-haspopup", "listbox");
+        button.setAttribute("aria-expanded", "false");
+        const text = document.createElement("span");
+        button.append(text);
+        const panel = document.createElement("div");
+        panel.className = "graph-picker-panel";
+        panel.hidden = true;
+        const input = document.createElement("input");
+        input.type = "search";
+        input.autocomplete = "off";
+        input.placeholder = root.dataset.placeholder;
+        input.setAttribute("role", "combobox");
+        input.setAttribute("aria-label", root.dataset.label);
+        input.setAttribute("aria-autocomplete", "list");
+        input.setAttribute("aria-expanded", "true");
+        input.setAttribute("aria-controls", id);
+        const list = document.createElement("ul");
+        list.id = id;
+        list.setAttribute("role", "listbox");
+        list.setAttribute("aria-label", root.dataset.label);
+        panel.append(input, list);
+        root.append(button, panel);
+        let items = [], value = null, shown = [], active = 0;
+        const api = {
+            onchange: null,
+            set items(next) { items = next; },
+            get value() { return value; },
+            set value(next) {
+                value = next;
+                const item = items.find(entry => entry.value === next);
+                text.textContent = item?.label ?? "";
+                button.title = item ? item.label + (item.hint ? " · " + item.hint : "") : "";
+                button.setAttribute("aria-label", `${root.dataset.label}: ${item?.label ?? ""}`);
+                root.classList.toggle("chosen", Boolean(next));
+            },
+            set hidden(next) { root.hidden = next; },
+            focus: options => button.focus(options)
+        };
+        function show() {
+            const query = input.value.trim().toLowerCase();
+            shown = items.filter(item => !query ||
+                (item.label + " " + (item.hint ?? "")).toLowerCase().includes(query)).slice(0, 300);
+            active = query ? 0 : Math.max(0, shown.findIndex(item => item.value === value));
+            list.replaceChildren(...shown.map((item, i) => {
+                const option = document.createElement("li");
+                option.id = `${id}-${i}`;
+                option.setAttribute("role", "option");
+                option.setAttribute("aria-selected", item.value === value);
+                option.append(item.label);
+                if (item.hint) {
+                    const hint = document.createElement("small");
+                    hint.textContent = item.hint;
+                    option.append(hint);
+                }
+                option.onpointerdown = e => e.preventDefault();
+                option.onclick = () => choose(item);
+                return option;
+            }));
+            if (!shown.length) {
+                const empty = document.createElement("li");
+                empty.className = "graph-picker-empty";
+                empty.textContent = "No matches";
+                list.append(empty);
+            }
+            mark();
+        }
+        function mark() {
+            [...list.children].forEach((option, i) => option.classList.toggle("active", i === active && shown.length > 0));
+            const option = shown.length ? list.children[active] : null;
+            if (option) {
+                input.setAttribute("aria-activedescendant", option.id);
+                option.scrollIntoView({block:"nearest"});
+            } else input.removeAttribute("aria-activedescendant");
+        }
+        function outside(e) { if (!root.contains(e.target)) close(false); }
+        function open() {
+            panel.hidden = false;
+            button.setAttribute("aria-expanded", "true");
+            input.value = "";
+            show();
+            input.focus();
+            document.addEventListener("pointerdown", outside, true);
+        }
+        function close(refocus) {
+            panel.hidden = true;
+            button.setAttribute("aria-expanded", "false");
+            document.removeEventListener("pointerdown", outside, true);
+            if (refocus) button.focus();
+        }
+        function choose(item) {
+            close(true);
+            if (item.value === value) return;
+            api.value = item.value;
+            api.onchange?.();
+        }
+        button.onclick = () => panel.hidden ? open() : close(true);
+        input.oninput = show;
+        input.onkeydown = e => {
+            if (e.key === "ArrowDown") active = Math.min(shown.length-1, active+1);
+            else if (e.key === "ArrowUp") active = Math.max(0, active-1);
+            else if (e.key === "Home" && e.altKey) active = 0;
+            else if (e.key === "Enter") { if (shown[active]) choose(shown[active]); }
+            else if (e.key === "Escape") { e.stopPropagation(); close(true); }
+            else if (e.key === "Tab") return close(false);
+            else return;
+            e.preventDefault();
+            mark();
+        };
+        return api;
+    }
 
     function mount(host, instance) {
         const svg = host.querySelector(".graph-canvas");
-        const select = host.querySelector(".graph-page");
+        const select = picker(host.querySelector(".graph-page"));
         const detail = host.querySelector(".graph-detail");
         const control = name => host.querySelector(".graph-" + name);
         const [back, depth, pan, minus, plus, fit, expand] =
@@ -68,15 +188,15 @@
         // Local shows the pages up to `reach` link steps away. A tag narrows any view
         // to its pages, while the selected page always stays visible as the pivot.
         const scopeSelect = host.querySelector(".graph-scope");
-        const tagSelect = host.querySelector(".graph-tag");
+        const tagSelect = picker(host.querySelector(".graph-tag"));
         let reach = 1, tagFilter = "";
         const tagCounts = new Map();
         for (const page of pages)
             for (const tag of page.tags ?? []) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
         if (tagCounts.size) {
-            tagSelect.add(new Option("All tags", ""));
-            for (const [tag, count] of [...tagCounts].sort(([a],[b]) => a.localeCompare(b)))
-                tagSelect.add(new Option(`#${tag} · ${count}`, tag));
+            tagSelect.items = [{value:"", label:"All tags"},
+                ...[...tagCounts].sort(([a],[b]) => a.localeCompare(b))
+                    .map(([tag, count]) => ({value:tag, label:"#" + tag, hint:count + (count === 1 ? " page" : " pages")}))];
             tagSelect.hidden = false;
         }
         function selectNodes() {
@@ -165,9 +285,8 @@
             }
             return `url(#${id})`;
         }
-        for (const page of [...pages].sort((a,b) => a.title.localeCompare(b.title))) {
-            select.add(new Option(page.title + " · " + decodeURIComponent(page.url), page.url));
-        }
+        select.items = [...pages].sort((a,b) => a.title.localeCompare(b.title))
+            .map(page => ({value:page.url, label:page.title, hint:decodeURIComponent(page.url)}));
 
         function element(name, parent, attrs = {}) {
             const item = document.createElementNS(svg.namespaceURI, name);

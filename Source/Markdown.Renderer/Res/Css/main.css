@@ -6031,7 +6031,7 @@ body:has(.image-lightbox[open]) {
     cursor: pointer;
 }
 /* Own fine chevron with room to breathe, in a mid tone that reads in both themes. */
-.page-graph select {
+.page-graph select, .graph-picker-button {
     appearance: none;
     padding-right: 2rem;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b919c' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
@@ -6039,11 +6039,53 @@ body:has(.image-lightbox[open]) {
     background-size: 10px 6px;
     background-repeat: no-repeat;
 }
-.page-graph select.graph-page { flex: 1 1 200px; color: var(--text-primary); }
+.graph-picker { position: relative; min-width: 0; flex: 0 1 auto; }
+.graph-picker.graph-page { flex: 0 1 260px; }
+.graph-picker-button { display: flex; align-items: center; width: 100%; max-width: 100%; text-align: left; }
+.graph-page .graph-picker-button { color: var(--text-primary); }
+.graph-picker-button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.graph-picker-panel {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    left: 0;
+    width: min(360px, 86vw);
+    box-sizing: border-box;
+    padding: .4rem;
+    border-radius: 12px;
+    background: var(--page-background);
+    box-shadow: 0 10px 32px rgb(0 0 0 / .18), 0 2px 6px rgb(0 0 0 / .08);
+}
+.graph-tag .graph-picker-panel { left: auto; right: 0; }
+.graph-picker-panel input {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 34px;
+    padding: 0 .6rem;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface-current);
+    color: var(--text-primary);
+    font: inherit;
+}
+.graph-picker-panel ul { list-style: none; margin: .35rem 0 0; padding: 0; max-height: 300px; overflow: auto; }
+.graph-picker-panel li {
+    display: flex;
+    flex-direction: column;
+    gap: .05rem;
+    padding: .4rem .6rem;
+    border-radius: 8px;
+    color: var(--text-body);
+    cursor: pointer;
+}
+.graph-picker-panel li small { color: var(--text-secondary); font-size: .75rem; overflow-wrap: anywhere; }
+.graph-picker-panel li.active { background: var(--surface-current); }
+.graph-picker-panel li[aria-selected=true] { color: var(--control-current); font-weight: 600; }
+.graph-picker-panel .graph-picker-empty { color: var(--text-secondary); cursor: default; }
 .graph-tools button:hover, .page-graph select:hover { color: var(--link); }
 .graph-tools button[aria-pressed=true],
 .page-graph select.graph-scope:has(option:checked:not([value=site])),
-.page-graph select.graph-tag:has(option:checked:not([value=""])) {
+.graph-tag.chosen .graph-picker-button {
     color: var(--control-current);
     background-color: var(--control-current-fill);
 }
@@ -6184,8 +6226,12 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
 .graph-dialog .graph-expand { color: var(--control-current); background: var(--control-current-fill); }
 .graph-dialog .graph-expand:hover { color: var(--link); }
 @container (max-width: 500px) {
-    .page-graph select.graph-page { flex-basis: 100%; }
-    .graph-tools select, .graph-tools button { flex: 1 1 auto; }
+    .graph-tools .graph-picker.graph-page { flex-basis: 100%; }
+    /* Open the lists across the whole toolbar so they never leave the screen. */
+    .graph-tools { position: relative; }
+    .graph-tools .graph-picker { position: static; }
+    .graph-tools .graph-picker-panel { left: 0; right: 0; width: auto; }
+    .graph-tools .graph-picker, .graph-tools select, .graph-tools > button { flex: 1 1 auto; }
     .graph-hint { display: none; }
 }
 

@@ -55,7 +55,8 @@ public class SiteGraphTest
         Assert.Contains("\"url\":\"Guide/index.html\",\"links\":[\"index.html\"],\"section\":\"Guide\"", data);
         Assert.Contains("\"url\":\"Guide/Details/index.html\",\"links\":[],\"section\":\"Guide\"", data);
         Assert.Contains("\"url\":\"Other.html\",\"links\":[],\"section\":null,\"tags\":[\"Demo\"]", data);
-        Assert.Contains("class=\"graph-tag\" aria-label=\"Show pages with tag\" hidden", html);
+        Assert.Contains("class=\"graph-picker graph-tag\" data-label=\"Show pages with tag\"", html);
+        Assert.Contains("class=\"graph-picker graph-page\" data-label=\"Explore page\"", html);
         Assert.Contains("class=\"graph-scope\" aria-label=\"Pages shown\"", html);
     }
 
