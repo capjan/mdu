@@ -67,14 +67,18 @@
             p.href.pathname === location.pathname + "index.html") || pages[0];
         let nearby = host.dataset.scope === "local";
         let spatial = new URLSearchParams(location.search).get("graph") === "3d";
-        let yaw = .08, pitch = -.12;
+        let yaw = .34, pitch = -.3;
+        // 0 is the flat view and 1 the full perspective; values between morph the two.
+        let morph = spatial ? 1 : 0, swing = 0;
         let panning = false;
+        let lastPick = null, stopSettle = () => {};
         function updateGesture() {
             pan.hidden = !spatial;
             pan.setAttribute("aria-pressed", panning);
             const action = spatial && !panning ? "orbit" : "pan";
             const shortcut = spatial ? panning ? "Turn off Pan to orbit." : "Shift or Pan moves the view." : "";
-            host.querySelector(".graph-hint").textContent = `Drag or use arrows to ${action}. ${shortcut} Scroll to zoom.`;
+            host.querySelector(".graph-hint").textContent =
+                `Drag the background to ${action}. ${shortcut} Drag a page to move it, double-click to open it. Scroll to zoom.`;
             svg.setAttribute("aria-label", `Page connections. Arrow keys ${action}. ${shortcut} Plus and minus zoom.`);
         }
         pan.onclick = () => { panning = !panning; updateGesture(); };
@@ -155,8 +159,11 @@
             if (back.disabled) select.focus({preventScroll:true});
         };
         reduced.addEventListener("change", () => { if (reduced.matches) finish(); });
-        function render(previous = null, start = null) {
+        function render(previous = null, start = null, from = null) {
             finish();
+            stopSettle();
+            morph = spatial ? 1 : 0;
+            swing = 0;
             back.disabled = history.length === 0;
             host.classList.toggle("exploring", history.length > 0);
             select.value = current.url;
@@ -290,6 +297,10 @@
                 };
                 group.onclick = () => {
                     if (drag?.moved) return;
+                    // The second click of a double-click opens the first page, even if
+                    // another one has glided under the pointer in between.
+                    if (lastPick && performance.now()-lastPick.time < 650) return;
+                    lastPick = {page:p, time:performance.now()};
                     visit(p);
                 };
             }
@@ -327,15 +338,21 @@
                 distance = Math.max(distance, 1.8 * Math.hypot(...p.world));
                 p.depthScale = 1;
             }
+            // The camera's screen axes in world space, blended by the morph between flat and 3D.
+            function axes() {
+                const angle = yaw*morph + swing;
+                const c = Math.cos(angle), s = Math.sin(angle);
+                const up = Math.cos(pitch*morph), tilt = Math.sin(pitch*morph);
+                return {c, s, up, tilt};
+            }
             function project() {
-                const c = Math.cos(spatial ? yaw : 0), s = Math.sin(spatial ? yaw : 0);
-                const up = Math.cos(spatial ? pitch : 0), tilt = Math.sin(spatial ? pitch : 0);
+                const {c, s, up, tilt} = axes();
                 for (const p of nodes) {
                     const [u,v,w] = p.world;
                     const horizontal = c*u + s*w;
                     const back = c*w - s*u;
                     const depth = up*back + tilt*v;
-                    p.depthScale = spatial ? distance/(distance-depth) : 1;
+                    p.depthScale = 1 + (distance/(distance-depth) - 1)*morph;
                     p.x = (horizontal+cameraX)*p.depthScale;
                     p.y = (up*v-tilt*back+cameraY)*p.depthScale;
 
@@ -512,6 +529,39 @@
                 }
                 draw();
                 if (!reduced.matches) glide(start);
+            } else if (from?.zoom && fitted && !reduced.matches) {
+                morphFrom(from);
+            }
+
+            // Tilt between the flat and the spatial view instead of jumping. Entering 3D
+            // turns the galaxy a little on the way, so its depth shows at once.
+            function morphFrom(from) {
+                const to = {zoom, x, y}, target = morph, entering = spatial;
+                let frame;
+                const since = performance.now();
+                finish = () => {
+                    cancelAnimationFrame(frame);
+                    finish = () => {};
+                    morph = target;
+                    swing = 0;
+                    ({zoom, x, y} = to);
+                    project();
+                    draw();
+                };
+                function tick(now) {
+                    const t = Math.min(1, Math.max(0, now-since)/820);
+                    if (t >= 1) return finish();
+                    const ease = t < .5 ? 4*t*t*t : 1-(-2*t+2)**3/2;
+                    morph = from.morph + (target-from.morph)*ease;
+                    swing = entering ? .55*Math.sin(Math.PI*ease) : 0;
+                    zoom = from.zoom*(to.zoom/from.zoom)**ease;
+                    x = from.x + (to.x-from.x)*ease;
+                    y = from.y + (to.y-from.y)*ease;
+                    project();
+                    draw();
+                    frame = requestAnimationFrame(tick);
+                }
+                tick(since);
             }
 
             function glide(start) {
@@ -652,24 +702,107 @@
                 else return;
                 e.preventDefault();
             };
+            // Dragging a page moves it in the plane of the screen. Its neighbors follow
+            // on elastic links, so the structure stretches instead of tearing apart.
+            const pulls = new Map();
+            let settling = 0;
+            stopSettle = () => {
+                cancelAnimationFrame(settling);
+                settling = 0;
+                pulls.clear();
+            };
+            function moveNode(p, dx, dy) {
+                const {c, s, up, tilt} = axes();
+                const k = 1/(zoom*p.depthScale);
+                const delta = [(c*dx + tilt*s*dy)*k, up*dy*k, (s*dx - tilt*c*dy)*k];
+                for (let i = 0; i < 3; i++) p.world[i] += delta[i];
+                pulls.delete(p);
+                const reached = new Set([p, current]);
+                const follow = (q, weight) => {
+                    if (!visible.has(q) || reached.has(q)) return false;
+                    reached.add(q);
+                    if (!pulls.has(q)) pulls.set(q, [...q.world]);
+                    const target = pulls.get(q);
+                    for (let i = 0; i < 3; i++) target[i] += delta[i]*weight;
+                    return true;
+                };
+                const first = [...p.neighbors].filter(q => follow(q, .42));
+                for (const q of first) for (const r of q.neighbors) follow(r, .14);
+                if (reduced.matches) {
+                    for (const [q, target] of pulls) q.world = target;
+                    pulls.clear();
+                }
+                project();
+                draw();
+                if (!settling && pulls.size) settling = requestAnimationFrame(settle);
+            }
+            function settle() {
+                let moving = false;
+                for (const [q, target] of pulls) {
+                    for (let i = 0; i < 3; i++) {
+                        const d = target[i]-q.world[i];
+                        q.world[i] += d*.18;
+                        if (Math.abs(d) > .05) moving = true;
+                    }
+                }
+                project();
+                draw();
+                if (moving) settling = requestAnimationFrame(settle);
+                else stopSettle();
+            }
+            // A quick flick keeps the galaxy turning and lets it slow down by itself.
+            function spin(vyaw, vpitch) {
+                let frame, last = performance.now();
+                finish = () => {
+                    cancelAnimationFrame(frame);
+                    finish = () => {};
+                };
+                function tick(now) {
+                    const dt = Math.min(48, now-last);
+                    last = now;
+                    yaw += vyaw*dt;
+                    pitch += vpitch*dt;
+                    const decay = .94**(dt/16);
+                    vyaw *= decay;
+                    vpitch *= decay;
+                    project();
+                    draw();
+                    if (Math.hypot(vyaw, vpitch) < .00004) return finish();
+                    frame = requestAnimationFrame(tick);
+                }
+                frame = requestAnimationFrame(tick);
+            }
             svg.onpointerdown = e => {
                 finish();
                 for (const line of lines) line.classList.remove("traced");
                 e.target.setPointerCapture(e.pointerId);
-                drag = {id:e.pointerId, yaw, pitch, cameraX, cameraY, pan:panning || e.shiftKey, x:e.clientX-x, y:e.clientY-y};
+                const node = nodes.find(p => p !== current && p.group.contains(e.target));
+                drag = {id:e.pointerId, yaw, pitch, cameraX, cameraY, pan:panning || e.shiftKey,
+                    x:e.clientX-x, y:e.clientY-y, node, lastX:e.clientX, lastY:e.clientY,
+                    time:performance.now(), vyaw:0, vpitch:0};
             };
             svg.onpointermove = e => {
                 if (drag?.id !== e.pointerId) return;
                 if (Math.hypot(e.clientX-drag.x-x,e.clientY-drag.y-y)>3) drag.moved = true;
                 if (!drag.moved) return;
+                host.classList.add("dragging");
+                const stepX = e.clientX-drag.lastX, stepY = e.clientY-drag.lastY;
+                const now = performance.now(), dt = Math.max(1, now-drag.time);
+                drag.lastX = e.clientX;
+                drag.lastY = e.clientY;
+                drag.time = now;
+                if (drag.node) return moveNode(drag.node, stepX, stepY);
                 if (spatial) {
                     const dx = e.clientX-drag.x-x, dy = e.clientY-drag.y-y;
                     if (drag.pan) {
                         cameraX = drag.cameraX + dx/zoom;
                         cameraY = drag.cameraY + dy/zoom;
                     } else {
+                        const previousYaw = yaw, previousPitch = pitch;
                         yaw = drag.yaw + dx*.008;
                         pitch = drag.pitch + dy*.008;
+                        drag.vyaw = .6*drag.vyaw + .4*(yaw-previousYaw)/dt;
+                        drag.vpitch = .6*drag.vpitch + .4*(pitch-previousPitch)/dt;
                     }
                     project();
                     draw();
@@ -679,7 +812,22 @@
                 y = e.clientY-drag.y;
                 draw();
             };
-            svg.onlostpointercapture = () => { if (drag) drag.id = null; };
+            svg.onlostpointercapture = () => {
+                host.classList.remove("dragging");
+                if (!drag) return;
+                drag.id = null;
+                const released = drag;
+                if (spatial && released.moved && !released.pan && !released.node && !reduced.matches &&
+                    performance.now()-released.time < 90 && Math.hypot(released.vyaw, released.vpitch) > .0004)
+                    spin(released.vyaw, released.vpitch);
+            };
+            svg.ondblclick = e => {
+                if (lastPick && performance.now()-lastPick.time < 650) {
+                    location.href = lastPick.page.href;
+                    return;
+                }
+                if (!nodes.some(p => p.group.contains(e.target))) fit.onclick();
+            };
         }
         function pull(p, q, strength) {
             const dx = (q.x-p.x)*strength, dy = (q.y-p.y)*strength;
@@ -693,7 +841,12 @@
         }
         select.onchange = () => visit(byUrl.get(select.value));
         local.onclick = () => { nearby = !nearby; render(); };
-        depth.onclick = () => { spatial = !spatial; render(); };
+        depth.onclick = () => {
+            finish();
+            const from = {zoom, x, y, morph};
+            spatial = !spatial;
+            render(null, null, from);
+        };
         render();
         new ResizeObserver(() => resize()).observe(svg);
     }

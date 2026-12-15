@@ -32,7 +32,9 @@ Choose a group in the legend to highlight its pages and connections in either vi
 
 - Click a symbol or use the page picker. The view moves to the page and highlights its links. Neighbor titles appear where space allows. Other pages stay visible in the background. The movement is skipped when your device requests reduced motion. Use **Connected pages** to follow a connection without leaving the graph. Paths distinguish pages with the same title.
 - Choose **Back** to retrace your page selections, one at a time. Each step restores the earlier page, zoom, pan, viewing angle, 2D or 3D mode and Local setting. This history lasts until you leave or reload the page.
-- In 2D, drag anywhere, including on a symbol, to pan the whole graph. Individual pages stay in place. Scroll over the graph to zoom, or use the zoom buttons. **Fit** brings all visible pages back into view.
+- Drag a page to move it. Its connected pages follow on elastic links, so you can pull a cluster apart to see how it hangs together. The layout returns when you choose another page or switch views.
+- Double-click a page to open it.
+- In 2D, drag the background to pan the whole graph. Scroll over the graph to zoom, or use the zoom buttons. **Fit**, or a double-click on the background, brings all visible pages back into view.
 - Choose **Enter fullscreen** to fill the window. Press Escape or choose **Exit fullscreen** to return. Your selection, Local setting, and view carry over between sizes.
 - With keyboard focus on the graph, use the arrow keys to pan in 2D or orbit in 3D and + or − to zoom. Tab to the link below to open the selection.
 
@@ -40,7 +42,7 @@ Choose a group in the legend to highlight its pages and connections in either vi
 
 Both views group pages into softly colored clouds. Every glowing point represents a page. An outline in the legend identifies the selected section. Colored lines stay within a section, and curved lines connect different sections. Select a page to highlight its direct links. You can also hover over a symbol to trace its links without changing the selection.
 
-Choose **3D** to see how sections connect in space. MDU positions pages along three axes using their folders and links. Nearby symbols appear larger. Select a page to center it and highlight its connections, then drag or use the arrow keys to orbit around it. Zoom moves toward the selected page. Choose **Fit** after rotating if pages move out of view. **Local** works in both modes.
+Choose **3D** to see how sections connect in space. The flat map tilts into a slightly turned galaxy, and choosing **3D** again lays it flat. MDU positions pages along three axes using their folders and links. Nearby symbols appear larger. Select a page to center it and highlight its connections, then drag the background or use the arrow keys to orbit around it. Release a drag with a flick and the galaxy keeps turning until it slows to a stop. Zoom moves toward the selected page. Choose **Fit** after rotating if pages move out of view. **Local** works in both modes.
 
 Hold Shift while dragging or using the arrow keys to pan in 3D. On a touchscreen, turn on **Pan** and drag. The toggle works with a mouse and keyboard too. Turn it off to orbit again. **Fit** recenters the camera.
 
