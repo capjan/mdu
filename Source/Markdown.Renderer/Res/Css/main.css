@@ -6432,9 +6432,16 @@ body:has(.graph-dialog[open]) { overflow: hidden; }
 .page-graph .graph-curve.traced, .page-graph line.traced { stroke: var(--link); stroke-width: 2; opacity: 1; }
 
 /* Exploring dims the rest of the site; highlighting a group dims the other groups. */
-.page-graph.exploring:not(.highlighting) .graph-canvas g g:not(.selected):not(.connected):not(:hover):not(.traced) { opacity: .48; }
-.page-graph.exploring:not(.highlighting) .graph-curve:not(.traced),
-.page-graph.exploring:not(.highlighting) line:not(.connected):not(.traced) { opacity: .08; }
+.page-graph.exploring:not(.highlighting):not(.resting) .graph-canvas g g:not(.selected):not(.connected):not(:hover):not(.traced) { opacity: .48; }
+.page-graph.exploring:not(.highlighting):not(.resting) .graph-curve:not(.traced),
+.page-graph.exploring:not(.highlighting):not(.resting) line:not(.connected):not(.traced) { opacity: .08; }
+/* Resting: the selected page and its links look like all the others. */
+.page-graph.resting .selected .graph-ring, .page-graph.resting .selected > .graph-core { display: none; }
+.page-graph.resting g.selected .graph-halo { opacity: .32; animation: none; }
+.page-graph.resting g.connected:not(:hover), .page-graph.resting g.selected:not(:hover) { fill: var(--text-secondary); }
+.page-graph.resting g.connected:not(:hover) > .graph-symbol { stroke: var(--group); stroke-width: .8; }
+.page-graph.resting g.connected:not(:hover) > text, .page-graph.resting g.selected:not(:hover) > text { fill: var(--text-body); font-size: 11.5px; font-weight: 500; }
+.page-graph.resting line.connected:not(.traced) { stroke: var(--text-secondary); stroke-width: 1; opacity: .13; }
 .page-graph.highlighting g.muted:not(:hover):not(.traced) { opacity: .2; }
 .page-graph.highlighting g.muted.endpoint:not(:hover):not(.traced) { opacity: .62; }
 .page-graph.highlighting line.muted:not(.traced),

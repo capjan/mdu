@@ -394,7 +394,13 @@
         menu.setAttribute("role", "dialog");
         menu.hidden = true;
         svg.parentNode.append(menu);
-        let shown = 0, menuPage = null, longPressed = false;
+        let shown = 0, menuPage = null, longPressed = false, resting = false;
+        // A click into empty space lets the overview rest: no page stands out until
+        // the reader picks one again. The picker keeps the page for Neighbors.
+        function rest(on) {
+            resting = on;
+            host.classList.toggle("resting", on);
+        }
         function outsideMenu(e) { if (!menu.contains(e.target)) closeMenu(false); }
         function closeMenu(refocus) {
             if (menu.hidden) return;
@@ -510,6 +516,7 @@
             stopSettle();
             morph = spatial ? 1 : 0;
             swing = 0;
+            rest(false);
             back.hidden = history.length === 0;
             // Back names the view it returns to: the page, scope or tag chosen before.
             const before = history.at(-1);
@@ -687,6 +694,10 @@
                 group.onclick = () => {
                     // The click that ends a long press belongs to the menu it opened.
                     if (drag?.moved || longPressed) return;
+                    if (resting) {
+                        rest(false);
+                        if (p === current) return;
+                    }
                     // The second click of a double-click opens the first page, even if
                     // another one has glided under the pointer in between.
                     if (lastPick && performance.now()-lastPick.time < 650) return;
@@ -1160,7 +1171,24 @@
                 const rect = svg.getBoundingClientRect();
                 scale(e.deltaY < 0 ? 1.12 : 1/1.12, e.clientX-rect.left, e.clientY-rect.top);
             };
+            // Clears a group highlight, and in the overview the emphasis on the selected page.
+            const release = () => {
+                if (highlighted === null && (nearby || resting)) return false;
+                closeMenu(false);
+                if (highlighted !== null) chooseGroup(highlighted);
+                if (!nearby) rest(true);
+                return true;
+            };
+            svg.onclick = e => {
+                if (drag?.moved || longPressed || nodes.some(p => p.group.contains(e.target))) return;
+                release();
+            };
             svg.onkeydown = e => {
+                // Escape releases first; with nothing to release it leaves fullscreen as usual.
+                if (e.key === "Escape" && release()) {
+                    e.preventDefault();
+                    return;
+                }
                 if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
                     e.preventDefault();
                     const box = current.group.getBoundingClientRect();
