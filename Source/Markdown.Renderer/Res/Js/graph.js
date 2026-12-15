@@ -275,6 +275,9 @@
         const layer = element("g", svg);
         // A soft dot marks the orbit's pivot while the 3D view turns or pans.
         const pivot = element("circle", svg, {class:"graph-pivot", r:4, "aria-hidden":true});
+        // A click focuses the canvas, and a key pressed afterwards (Shift to pan)
+        // would make browsers draw the keyboard ring. Keep it for keyboard focus only.
+        svg.addEventListener("blur", () => svg.removeAttribute("data-pointer-focus"));
         const defs = element("defs", svg);
         function glow(index, kind) {
             const id = `graph-${instance}-${kind}-${index%8}`;
@@ -1031,6 +1034,7 @@
                 frame = requestAnimationFrame(tick);
             }
             svg.onpointerdown = e => {
+                svg.setAttribute("data-pointer-focus", "");
                 finish();
                 for (const line of lines) line.classList.remove("traced");
                 for (const p of nodes) p.group.classList.remove("traced");
