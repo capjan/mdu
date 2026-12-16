@@ -20,6 +20,7 @@ public class HighlightedCodeBlockRenderer : HtmlObjectRenderer<CodeBlock>
   // The instance, the block's position, tells equal diagrams on one page apart.
   private static readonly Dictionary<string, Func<string, int, string?>> SpecialLanguages = new(StringComparer.OrdinalIgnoreCase)
   {
+      ["graph"] = (code, _) => GraphScope(code) is { } scope ? Graph(scope) : null,
       [IconSearch.CodeBlockLanguage] = (_, _) => IconSearch.Html,
       [Hero.CodeBlockLanguage] = (code, _) => Hero.Render(code),
       ["math"] = (code, _) => MathFormulaRenderer.Render(code, display: true),
@@ -29,6 +30,49 @@ public class HighlightedCodeBlockRenderer : HtmlObjectRenderer<CodeBlock>
       ["puml"] = RenderDiagram("puml"),
       [DiagramRenderer.IsometricLanguage] = RenderDiagram(DiagramRenderer.IsometricLanguage)
   };
+
+  public static string? GraphScope(string code) => code.Trim() switch
+  {
+      "" or "scope: site" => "site",
+      "scope: local" => "local",
+      _ => null
+  };
+
+  // The bar says what is shown: a page and a tag. Everything about how it is shown floats
+  // on the graph, as on a map: fullscreen, scope and Flat in the top corner, the group
+  // chips along the top and the view controls at the bottom.
+  private static string Graph(string scope) => $"""
+      <section class="page-graph" data-scope="{scope}" aria-label="Page graph">
+          <div class="graph-tools">
+              <div class="graph-picker graph-page" data-label="Explore page" data-placeholder="Filter pages"></div>
+              <div class="graph-picker graph-tag" data-label="Show pages with tag" data-placeholder="Filter tags" data-icon="M3 4h14l-5.5 6.5V16l-3-1.6v-3.9Z" hidden></div>
+          </div>
+          <div class="graph-stage">
+              <svg class="graph-canvas" tabindex="0" role="img" aria-label="Page connections. Use arrow keys to pan and plus or minus to zoom. Select a page above to explore it."></svg>
+              <button type="button" class="graph-back graph-float" aria-label="Back to previous graph view" title="Back to previous graph view" hidden><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg><span>Back</span></button>
+              <div class="graph-corner" role="group" aria-label="Display">
+                  <button type="button" aria-label="Enter fullscreen" title="Enter fullscreen" aria-haspopup="dialog" class="graph-expand graph-float"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/></svg></button>
+                  <select class="graph-scope" aria-label="Pages shown">
+                      <option value="site">Whole site</option>
+                      <option value="1">Neighbors</option>
+                      <option value="2">2 steps away</option>
+                      <option value="3">3 steps away</option>
+                  </select>
+                  <button type="button" class="graph-depth graph-float" aria-label="Switch to 2D" title="Lay the graph flat">2D</button>
+              </div>
+              <div class="graph-legend" role="group" aria-label="Page groups"></div>
+              <div class="graph-view" role="group" aria-label="View">
+                  <button type="button" class="graph-pan" aria-pressed="false" title="Drag to pan instead of orbit" aria-label="Pan" hidden><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v16M2 10h16M7 5l3-3 3 3M7 15l3 3 3-3M5 7l-3 3 3 3M15 7l3 3-3 3"/></svg></button>
+                  <button type="button" class="graph-zoom-in" aria-label="Zoom in" title="Zoom in"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+                  <button type="button" class="graph-zoom-out" aria-label="Zoom out" title="Zoom out"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+                  <button type="button" class="graph-fit" aria-label="Fit graph" title="Fit graph"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v3m0 10v3M2 10h3m10 0h3M10 5.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9"/></svg></button>
+              </div>
+              <div class="graph-hint" aria-hidden="true"></div>
+              <div class="graph-count" aria-hidden="true"></div>
+          </div>
+          <div class="graph-detail" role="status">Page graph requires JavaScript and site data.</div>
+      </section>
+      """;
 
   // Supported diagrams become static SVG, isometric ones with phase controls; everything else stays a readable code block.
   private static Func<string, int, string?> RenderDiagram(string language) => (code, instance) =>

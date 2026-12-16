@@ -494,6 +494,7 @@ body:has(.site-layout.sidebar-open) .navigation-toggle {
 .search-button:focus-visible,
 .repository-link:focus-visible,
 .site-nav-link:focus-visible,
+.page-graph :focus-visible,
 .theme-toggle:focus-visible,
 .media-settings-toggle:focus-visible,
 .search-dialog button:focus-visible,
@@ -6001,4 +6002,520 @@ body:has(.image-lightbox[open]) {
     .toc-toggle {
         display: none;
     }
+}
+
+/* Page graph. Flat by design: tone and fill instead of lines. A slim bar picks what to
+   show; controls that only move the view float on the canvas, as on a map. */
+.page-graph {
+    container-type: inline-size;
+    margin: 1.5rem 0;
+}
+.graph-tools, .graph-detail {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    font-size: .875rem;
+    color: var(--text-secondary);
+}
+.graph-tools { flex-wrap: nowrap; padding-bottom: .6rem; }
+.graph-detail { padding-top: .6rem; }
+.page-graph select, .graph-tools button {
+    min-height: 34px;
+    padding: 0 .6rem;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface-current);
+    color: var(--control-rest);
+    font: inherit;
+    cursor: pointer;
+}
+/* Own fine chevron with room to breathe, in a mid tone that reads in both themes. */
+.page-graph select, .graph-picker-button {
+    appearance: none;
+    padding-right: 2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238b919c' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position: right .8rem center;
+    background-size: 10px 6px;
+    background-repeat: no-repeat;
+}
+.graph-picker { position: relative; min-width: 0; flex: 0 1 auto; }
+.graph-picker.graph-page { flex: 0 1 260px; }
+.graph-picker-button { display: flex; align-items: center; width: 100%; max-width: 100%; text-align: left; }
+.graph-page .graph-picker-button { color: var(--text-primary); }
+.graph-picker-button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.graph-picker-panel {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    left: 0;
+    width: min(360px, 86vw);
+    box-sizing: border-box;
+    padding: .4rem;
+    border-radius: 12px;
+    background: var(--page-background);
+    box-shadow: 0 10px 32px rgb(0 0 0 / .18), 0 2px 6px rgb(0 0 0 / .08);
+}
+/* The funnel ends the bar on the right, above the icon column on the graph. */
+/* Its center lines up with the fullscreen button below: that one is 32px wide and
+   .6rem in from the edge, the funnel is 34px wide, hence 1px less. */
+.graph-picker.graph-tag { margin-left: auto; margin-right: calc(.6rem - 1px); }
+.graph-tag .graph-picker-panel { left: auto; right: 0; }
+/* The tag filter rests as a funnel; an active tag fills it with the current tone. */
+.graph-tag .graph-picker-button {
+    justify-content: center;
+    width: 34px;
+    padding: 0;
+    background-image: none;
+    background-color: transparent;
+}
+.graph-tag .graph-picker-button span { display: none; }
+.graph-tag .graph-picker-button:hover { background-color: var(--hover-background); color: var(--control-current); }
+/* Scope: an icon that says how far the graph reaches; its list names the choices. */
+.graph-scope-menu { position: relative; flex: none; }
+.graph-scope-menu.narrowed .graph-scope-button { color: var(--control-current); background: var(--control-current-fill); }
+.graph-scope-list {
+    /* Opens to the left, into the graph, so it never leaves the edge. */
+    position: absolute;
+    z-index: 30;
+    top: 0;
+    right: calc(100% + 6px);
+    min-width: 180px;
+    margin: 0;
+    padding: .4rem;
+    list-style: none;
+    border-radius: 12px;
+    background: var(--page-background);
+    box-shadow: 0 10px 32px rgb(0 0 0 / .18), 0 2px 6px rgb(0 0 0 / .08);
+}
+.graph-scope-list li {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    padding: .4rem .6rem;
+    border-radius: 8px;
+    color: var(--text-body);
+    white-space: nowrap;
+    cursor: pointer;
+}
+.graph-scope-list li svg { color: var(--text-secondary); flex: none; }
+.graph-scope-list li.active, .graph-scope-list li:hover { background: var(--surface-current); }
+.graph-scope-list li[aria-selected=true] { color: var(--control-current); font-weight: 600; }
+.graph-scope-list li[aria-selected=true] svg { color: var(--control-current); }
+.graph-picker-panel input {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 34px;
+    padding: 0 .6rem;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface-current);
+    color: var(--text-primary);
+    font: inherit;
+}
+.graph-picker-panel ul { list-style: none; margin: .35rem 0 0; padding: 0; max-height: 300px; overflow: auto; }
+.graph-picker-panel li {
+    display: flex;
+    flex-direction: column;
+    gap: .05rem;
+    padding: .4rem .6rem;
+    border-radius: 8px;
+    color: var(--text-body);
+    cursor: pointer;
+}
+.graph-picker-panel li small { color: var(--text-secondary); font-size: .75rem; overflow-wrap: anywhere; }
+.graph-picker-panel li.active { background: var(--surface-current); }
+.graph-picker-panel li[aria-selected=true] { color: var(--control-current); font-weight: 600; }
+.graph-picker-panel .graph-picker-empty { color: var(--text-secondary); cursor: default; }
+.graph-tools button:hover, .page-graph select:hover { color: var(--link); }
+.graph-tools button[aria-pressed=true],
+.page-graph select.graph-scope:has(option:checked:not([value=site])),
+.graph-tag.chosen .graph-picker-button {
+    color: var(--control-current);
+    background-color: var(--control-current-fill);
+}
+.graph-legend {
+    /* Floats over the top of the graph; the space between the chips still drags the view. */
+    position: absolute;
+    z-index: 2;
+    top: .6rem;
+    left: .6rem;
+    right: 3.2rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3rem;
+    color: var(--text-body);
+    font-size: .78rem;
+    pointer-events: none;
+}
+.graph-legend > *, .graph-more > * { pointer-events: auto; }
+.graph-legend[hidden] { display: none; }
+
+.graph-legend button {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    min-height: 28px;
+    padding: .2rem .6rem;
+    overflow-wrap: anywhere;
+    border: 0;
+    border-radius: 20px;
+    background: color-mix(in srgb, color-mix(in srgb, var(--group) 10%, var(--page-background)) 72%, transparent);
+    backdrop-filter: blur(6px);
+    color: var(--text-body);
+    font: inherit;
+    cursor: pointer;
+}
+.graph-legend button:hover { color: var(--link); background: color-mix(in srgb, color-mix(in srgb, var(--group) 18%, var(--page-background)) 82%, transparent); }
+.graph-legend button[aria-current] { font-weight: 600; }
+.graph-legend button[aria-pressed=true] {
+    background: color-mix(in srgb, var(--group) 26%, var(--page-background));
+    color: var(--control-current);
+}
+.graph-legend svg { flex: none; }
+.graph-more { display: contents; }
+.graph-legend .graph-more-toggle {
+    background: color-mix(in srgb, var(--page-background) 72%, transparent);
+    color: var(--control-rest);
+    font-variant-numeric: tabular-nums;
+}
+.graph-legend .graph-more-toggle[aria-expanded=true] { color: var(--control-current); background: var(--control-current-fill); }
+.graph-more-panel {
+    position: absolute;
+    z-index: 30;
+    width: min(300px, 100%);
+    box-sizing: border-box;
+    padding: .4rem;
+    border-radius: 12px;
+    background: var(--page-background);
+    box-shadow: 0 10px 32px rgb(0 0 0 / .18), 0 2px 6px rgb(0 0 0 / .08);
+}
+.graph-more-panel input {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 32px;
+    margin-bottom: .35rem;
+    padding: 0 .6rem;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface-current);
+    color: var(--text-primary);
+    font: inherit;
+}
+.graph-more-list { display: flex; flex-wrap: wrap; gap: .35rem; max-height: 220px; overflow: auto; padding: 2px; }
+.graph-more-list button[hidden] { display: none; }
+.graph-legend small { color: var(--text-secondary); font-size: .75rem; font-variant-numeric: tabular-nums; }
+
+.graph-stage { position: relative; }
+.graph-canvas {
+    display: block;
+    width: 100%;
+    height: clamp(320px, 55vh, 640px);
+    /* The same quiet frame as a code block, so every embedded surface looks alike. */
+    box-sizing: border-box;
+    border: 1px solid var(--code-block-border);
+    border-radius: 8px;
+    touch-action: none;
+    cursor: grab;
+    /* A calm field in the page's own neutral tones, lit softly from the middle. Its edge
+       takes the tone of the code in code blocks, so the graph reads as one more surface
+       of the page: plain white in the light theme. */
+    background: radial-gradient(ellipse at center, light-dark(#fff, #1a1b20), var(--surface-code-block-body) 78%);
+}
+.page-graph.dragging .graph-canvas, .page-graph.dragging .graph-canvas * { cursor: grabbing; }
+.page-graph .graph-pivot {
+    /* Only a faint mark of where the view turns, no glow. */
+    fill: var(--text-secondary);
+    opacity: 0;
+    pointer-events: none;
+}
+.page-graph.steering .graph-pivot { opacity: .4; }
+@media (prefers-reduced-motion: no-preference) {
+    .page-graph .graph-pivot { transition: opacity .35s ease-out; }
+}
+
+/* Floating view controls: quiet tool buttons on a soft, translucent fill. */
+.graph-float, .graph-view button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .3rem;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0 .45rem;
+    border: 0;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--page-background) 70%, transparent);
+    backdrop-filter: blur(6px);
+    color: var(--control-rest);
+    font: inherit;
+    font-size: .8rem;
+    cursor: pointer;
+}
+.graph-float:hover, .graph-view button:hover { color: var(--link); }
+.page-graph [hidden] { display: none; }
+.graph-view button[aria-pressed=true] { color: var(--control-current); background: var(--control-current-fill); }
+/* Back names what it returns to. It appears in the bottom corner above the page count,
+   where the hint has faded by then, so nothing else moves when it shows. */
+.graph-back { position: absolute; bottom: 1.9rem; left: .5rem; z-index: 3; max-width: min(240px, 45%); padding-right: .65rem; }
+.graph-back span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.graph-corner {
+    position: absolute;
+    z-index: 4;
+    top: .6rem;
+    right: .6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.graph-corner .graph-scope-button[aria-pressed=true] { color: var(--control-current); background: var(--control-current-fill); }
+/* 2D or 3D in short type; it names the view the button switches to, so it needs no pressed tone. */
+.graph-corner .graph-depth { font-size: .72rem; font-weight: 650; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.graph-view {
+    position: absolute;
+    right: .6rem;
+    bottom: .6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.graph-count {
+    position: absolute;
+    left: .8rem;
+    bottom: .7rem;
+    color: var(--text-secondary);
+    font-size: .75rem;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+.graph-count strong { color: var(--text-primary); font-size: .95rem; font-weight: 600; }
+.graph-hint {
+    position: absolute;
+    left: .8rem;
+    bottom: 2.1rem;
+    right: 3.4rem;
+    color: var(--text-secondary);
+    font-size: .75rem;
+    pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .graph-hint { transition: opacity .6s ease-out; }
+}
+.page-graph.graph-used .graph-hint, .page-graph.exploring .graph-hint { opacity: 0; }
+/* Back appears where the hint rests; the hint goes at once instead of fading under it. */
+.page-graph.exploring .graph-hint { transition: none; visibility: hidden; }
+/* Once the graph runs, the status line is for assistive technology only;
+   the page menu shows the same. */
+.page-graph:has(.graph-canvas > g) .graph-detail {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    padding: 0;
+}
+.graph-menu {
+    position: absolute;
+    z-index: 20;
+    width: max-content;
+    min-width: 200px;
+    max-width: min(300px, calc(100% - 16px));
+    box-sizing: border-box;
+    padding: .35rem;
+    border-radius: 14px;
+    /* Frosted glass over the graph, so its stars still glow through. */
+    background: color-mix(in srgb, var(--page-background) 78%, transparent);
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    box-shadow: 0 18px 48px light-dark(rgb(20 30 60 / .18), rgb(0 0 0 / .5)), 0 2px 8px rgb(0 0 0 / .08);
+    font-size: .85rem;
+}
+.graph-menu-head { display: flex; flex-direction: column; gap: .1rem; padding: .45rem .6rem .5rem; }
+.graph-menu-head strong { color: var(--text-primary); overflow-wrap: anywhere; }
+.graph-menu small { color: var(--text-secondary); font-size: .75rem; font-weight: 400; overflow-wrap: anywhere; }
+.graph-menu-item {
+    display: flex;
+    flex-direction: column;
+    gap: .05rem;
+    width: 100%;
+    padding: .4rem .6rem;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--text-body);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+.graph-menu-item:hover { background: light-dark(rgb(0 0 0 / .05), rgb(255 255 255 / .07)); }
+.graph-menu-item[hidden] { display: none; }
+.graph-menu a.graph-menu-item { color: var(--link); }
+.graph-menu-label {
+    padding: .55rem .6rem .25rem;
+    color: var(--text-secondary);
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.graph-menu-filter {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 32px;
+    margin: .1rem 0 .25rem;
+    padding: 0 .6rem;
+    border: 0;
+    border-radius: 8px;
+    background: var(--surface-current);
+    color: var(--text-primary);
+    font: inherit;
+}
+.graph-menu-list { max-height: 240px; overflow: auto; }
+.graph-menu-list .graph-menu-item:focus-visible { outline-offset: -2px; }
+@media (prefers-reduced-motion: no-preference) {
+    .graph-menu:not([hidden]) { animation: graph-menu-in .14s ease-out; }
+    @keyframes graph-menu-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+}
+
+.graph-dialog {
+    box-sizing: border-box;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--page-background);
+    color: var(--text-body);
+}
+body:has(.graph-dialog[open]) { overflow: hidden; }
+.graph-dialog .page-graph {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100%;
+    margin: 0;
+    padding: .8rem;
+}
+.graph-dialog .graph-stage { flex: 1 0 180px; }
+.graph-dialog .graph-canvas { height: 100%; }
+/* Fullscreen fills the window; a frame there would only box it in. */
+.graph-dialog .graph-canvas { border: 0; border-radius: 0; }
+.graph-dialog .graph-canvas:focus-visible { outline-offset: -2px; }
+/* Focused by pointer: no ring, neither the browser's own ring in the system
+   accent color nor the keyboard ring when a key (Shift to pan) follows the click. */
+.page-graph .graph-canvas:focus:not(:focus-visible),
+.page-graph .graph-canvas[data-pointer-focus]:focus { outline: none; }
+/* In fullscreen the button keeps its quiet look; its inward arrows say it shrinks the graph. */
+@container (max-width: 500px) {
+    .graph-tools { flex-wrap: wrap; }
+    /* Open the lists across the whole toolbar so they never leave the screen. */
+    .graph-tools { position: relative; }
+    .graph-tools .graph-picker { position: static; }
+    .graph-tools .graph-picker-panel { left: 0; right: 0; width: auto; }
+    .graph-tools .graph-picker, .graph-tools select { flex: 1 1 auto; }
+    .graph-tools .graph-picker.graph-page { flex: 1 1 0; min-width: 0; }
+    .graph-tools .graph-picker.graph-tag { flex: none; }
+    .graph-hint { display: none; }
+}
+
+/* Group colors, shared by the legend, symbols, glows and clouds. */
+.page-graph .group-0 { --group: light-dark(#7450c8, #bba1ff); }
+.page-graph .group-1 { --group: light-dark(#067c72, #52d7c6); }
+.page-graph .group-2 { --group: light-dark(#bc475e, #ff90a6); }
+.page-graph .group-3 { --group: light-dark(#a35b05, #ffc06a); }
+.page-graph .group-4 { --group: light-dark(#2465c3, #79b5ff); }
+.page-graph .group-5 { --group: light-dark(#607731, #b0d675); }
+.page-graph .group-6 { --group: light-dark(#a63a99, #ef97db); }
+.page-graph .group-7 { --group: light-dark(#506377, #b4c7df); }
+.page-graph stop { stop-color: var(--group); }
+
+/* Pages. */
+.page-graph g g { fill: var(--text-secondary); cursor: pointer; }
+.page-graph g.connected, .page-graph g.selected, .page-graph g g:hover { fill: var(--link); }
+.page-graph .graph-symbol { fill: var(--group); }
+.page-graph g > .graph-symbol { stroke: var(--group); stroke-width: .8; }
+.page-graph g:hover > .graph-symbol { stroke: var(--text-primary); stroke-width: 2; }
+.page-graph g.connected .graph-symbol { stroke: var(--link); stroke-width: 2.5; }
+.page-graph .graph-ring { fill: var(--page-background); stroke: var(--link); stroke-width: 2.5; }
+.page-graph .selected .graph-ring { filter: drop-shadow(0 0 5px var(--group)); }
+.page-graph .graph-halo { opacity: .32; pointer-events: none; }
+.page-graph .selected .graph-halo { opacity: .7; }
+.page-graph .graph-core { fill: white; pointer-events: none; }
+/* Only the selected page shines; the others rest as plain symbols. */
+.page-graph g:not(.selected) > .graph-core { display: none; }
+.page-graph text {
+    font: 500 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    letter-spacing: .01em;
+    stroke: var(--page-background);
+    stroke-width: 3.5;
+    stroke-linejoin: round;
+    paint-order: stroke;
+}
+.page-graph g:not(.selected):not(.connected):not(.graph-region) > text { fill: var(--text-body); }
+.page-graph .connected text { font-weight: 600; }
+.page-graph .selected text { font-size: 13px; font-weight: 650; letter-spacing: 0; }
+.page-graph g:not(.graph-region):hover > text, .page-graph g.traced > text { visibility: visible; }
+/* A page answers the pointer with a brighter glow rather than an outline. */
+.page-graph g:not(.graph-region):not(.selected):hover > .graph-halo { opacity: .7; }
+
+/* Sections. */
+.page-graph .graph-region { pointer-events: none; cursor: inherit; }
+.page-graph .graph-region ellipse { opacity: .11; transform-box: fill-box; transform-origin: center; }
+/* The chosen group's cloud grows denser, so it reads as a soft bubble around its pages. */
+.page-graph.highlighting .graph-region.chosen ellipse { opacity: .3; }
+.page-graph .graph-region text { fill: var(--group); font-size: 13px; font-weight: 650; letter-spacing: .02em; }
+
+/* Links. */
+.page-graph line { stroke: var(--border); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.page-graph line.within { stroke: var(--group); opacity: .16; }
+.page-graph line.bridge { stroke: var(--text-secondary); opacity: .13; stroke-width: 1; }
+.page-graph line.connected { stroke: var(--link); stroke-width: 2.5; opacity: 1; }
+.page-graph .graph-curve {
+    fill: none;
+    stroke: var(--text-secondary);
+    opacity: .07;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+.page-graph .graph-curve.traced, .page-graph line.traced { stroke: var(--link); stroke-width: 2; opacity: 1; }
+
+/* Exploring dims the rest of the site; highlighting a group dims the other groups. */
+.page-graph.exploring:not(.highlighting):not(.resting) .graph-canvas g g:not(.selected):not(.connected):not(:hover):not(.traced) { opacity: .48; }
+.page-graph.exploring:not(.highlighting):not(.resting) .graph-curve:not(.traced),
+.page-graph.exploring:not(.highlighting):not(.resting) line:not(.connected):not(.traced) { opacity: .08; }
+/* Resting: the selected page and its links look like all the others. */
+.page-graph.resting .selected .graph-ring, .page-graph.resting .selected > .graph-core { display: none; }
+.page-graph.resting g.selected .graph-halo { opacity: .32; animation: none; }
+.page-graph.resting g.connected:not(:hover), .page-graph.resting g.selected:not(:hover) { fill: var(--text-secondary); }
+.page-graph.resting g.connected:not(:hover) > .graph-symbol { stroke: var(--group); stroke-width: .8; }
+.page-graph.resting g.connected:not(:hover) > text, .page-graph.resting g.selected:not(:hover) > text { fill: var(--text-body); font-size: 11.5px; font-weight: 500; }
+.page-graph.resting line.connected:not(.traced) { stroke: var(--text-secondary); stroke-width: 1; opacity: .13; }
+.page-graph.highlighting g.muted:not(:hover):not(.traced) { opacity: .2; }
+.page-graph.highlighting g.muted.endpoint:not(:hover):not(.traced) { opacity: .62; }
+.page-graph.highlighting line.muted:not(.traced),
+.page-graph.highlighting path.muted:not(.traced) { opacity: .045; }
+.page-graph.highlighting .emphasized:not(.traced):not(.connected) { opacity: .46; }
+.page-graph.gliding g.connected text { opacity: 0; }
+.page-graph.gliding g.connected .graph-symbol { stroke: var(--group); }
+@media (prefers-reduced-motion: no-preference) {
+    .page-graph:not(.dragging) .graph-canvas g g,
+    .page-graph:not(.dragging) .graph-canvas line,
+    .page-graph:not(.dragging) .graph-canvas path.graph-curve { transition: opacity .25s ease-out; }
+    .page-graph.exploring:not(.gliding) g.connected text { transition: opacity .16s ease-out; }
+    .page-graph .graph-halo { transition: opacity .2s ease-out; }
+    .graph-legend button { transition: background-color .2s ease-out, color .2s ease-out; }
+    /* The selected page breathes slowly, so the eye finds it without a marker line. */
+    .page-graph .selected .graph-halo { animation: graph-breathe 3.6s ease-in-out infinite; }
+    @keyframes graph-breathe { 50% { opacity: .42; } }
+    /* ...and it swells and settles slowly, like the selected page breathes. */
+    .page-graph.highlighting .graph-region.chosen ellipse { animation: graph-bubble 4.2s ease-in-out infinite; }
+    @keyframes graph-bubble { 50% { opacity: .2; transform: scale(1.05, 1.07); } }
+    /* On first sight the pages fade in from the middle outwards. */
+    .page-graph.appearing .graph-canvas g g:not(.graph-region),
+    .page-graph.appearing .graph-region { animation: graph-appear .7s ease-out backwards; animation-delay: calc(var(--order, 0) * 4ms); }
+    @keyframes graph-appear { from { opacity: 0; } }
 }

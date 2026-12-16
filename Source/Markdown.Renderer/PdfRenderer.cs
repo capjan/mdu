@@ -299,6 +299,7 @@ internal sealed class PdfLayout
                 var formula = element.ChildNodes.OfType<XmlElement>().FirstOrDefault(child => child.LocalName == "svg");
                 return formula is null ? 18 : SvgBlockHeight(formula, 470, 72) + 10;
             case "svg": return SvgBlockHeight(element, 470, 260) + 10;
+            case "section" when HasClass(element, "page-graph"): return 18;
             case "div": case "blockquote":
                 return MinimumStartHeight(element.ChildNodes.Cast<XmlNode>().ToArray(),
                     indent + (element.LocalName == "blockquote" || IsAccentBlock(element) ? 12 : 0));
@@ -416,6 +417,10 @@ internal sealed class PdfLayout
                 _y += 4;
                 return;
             case "button":
+                return;
+            case "section" when HasClass(element, "page-graph"):
+                // The graph and its controls need a browser; print a short note instead.
+                WriteParagraph([new PdfRun("[The interactive page graph is available in the HTML version.]", PdfTextStyle.Muted)], 9, indent + 8, 4, 8);
                 return;
             case "hr":
                 EnsureRoom(16);

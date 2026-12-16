@@ -24,6 +24,19 @@ public class PdfRendererTest
     }
 
     [Fact]
+    public void PageGraphBecomesANoteInsteadOfItsControls()
+    {
+        var result = Layout("Before\n\n```graph\n```\n\nAfter");
+        var text = string.Concat(result.Pages.SelectMany(page => ReadTextOperations(page.Content.ToString()))
+            .Select(operation => operation.Text));
+
+        Assert.Contains("[The interactive page graph is available in the HTML version.]", text);
+        Assert.DoesNotContain("Whole site", text);
+        Assert.DoesNotContain("requires JavaScript", text);
+        Assert.Contains("After", text);
+    }
+
+    [Fact]
     public void TagLineFollowsThePageTitle()
     {
         var layout = new PdfLayout(new HtmlRenderer(), "");

@@ -104,6 +104,9 @@ public partial class MarkdigVisitor : BaseVisitor
         _htmlFoundation.PrepareNavigation(items);
     }
 
+    public bool WriteGraph() => SiteGraph.Write(_htmlFoundation, _pageOutputs.Select(item =>
+        (item.Page, GetSiteRelativeUrl(item.OutputPath))), _siteTags);
+
     public void InvalidatePreparedPage(MarkdownFile page) => _preparedPages.Remove(page);
 
     public IReadOnlyList<string> GetPreparedSpecificationPagePaths(MarkdownFile page) =>
@@ -115,8 +118,9 @@ public partial class MarkdigVisitor : BaseVisitor
 
     private PreparedPage PreparePage(MarkdownFile page, string outputFileName)
     {
+        var source = RemoveFrontMatter(page.ReadMarkdown(), page.FrontMatter);
         var markdown = OpenApiMarkdownRenderer.ExpandCodeBlocks(
-            RemoveFrontMatter(page.ReadMarkdown(), page.FrontMatter), page.FileInfo.FullName,
+            source, page.FileInfo.FullName,
             out var specifications, page.SourceRootPath, Path.GetFileName(outputFileName),
             GetOutputSiblings(_pageOutputs, Path.GetDirectoryName(outputFileName)!));
         _searchIndexBuilder.AddPage(NavigationPage.GetTitle(page), GetSiteRelativeUrl(outputFileName), markdown,
@@ -419,7 +423,7 @@ public partial class MarkdigVisitor : BaseVisitor
         return new[] { "YouTube", "Vimeo" }.Where(providers.Contains).ToArray();
     }
 
-    private static string RemoveFrontMatter(string markdown, string frontMatter)
+    internal static string RemoveFrontMatter(string markdown, string frontMatter)
     {
         if (!string.IsNullOrEmpty(frontMatter) && markdown.StartsWith(frontMatter, StringComparison.Ordinal))
             return markdown[frontMatter.Length..].TrimStart('\r', '\n');

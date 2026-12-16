@@ -144,6 +144,8 @@ public class RenderCommand
         var rendererVisitor = new MarkdigVisitor(rootPath, outPath, _renderer, editPageRoot, _searchIndexBuilder, graph,
             siteTags: siteTags, siteCodeAnnotations: siteCodeAnnotations);
         rendererVisitor.PrepareNavigation();
+        // Before the pages, so each page links the graph data with its version.
+        rendererVisitor.WriteGraph();
 
         graph.Visit(rendererVisitor);
         rendererVisitor.AddTagsToSearchIndex();
