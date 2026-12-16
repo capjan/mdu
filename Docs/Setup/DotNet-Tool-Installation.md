@@ -44,6 +44,28 @@ Commit `.config/dotnet-tools.json`. Others can install the pinned version with:
 dotnet tool restore
 ```
 
+## Moving from MarkdownUtil
+
+Both packages provide the `mdu` command. Run `dotnet tool list --global` and `dotnet tool list --local` from your repository to identify the installed package and its scope. Record the current version before switching. If the package ID is already `mdu`, use the update command above for a global install.
+
+For a global `MarkdownUtil` installation, run:
+
+```sh
+dotnet tool uninstall --global MarkdownUtil
+dotnet tool install --global mdu
+mdu --help
+```
+
+For a repository using `MarkdownUtil`, run these commands from the repository root containing `.config/dotnet-tools.json`:
+
+```sh
+dotnet tool uninstall --local MarkdownUtil
+dotnet tool install --local mdu
+dotnet mdu --help
+```
+
+Review the manifest diff and run your documentation build before committing. Update any CI steps that still install `MarkdownUtil`. To roll back a local change, restore the previous manifest and run `dotnet tool restore`.
+
 ## Next steps
 
 See the [Usage guide](../Usage/README.md) to lint, preview, and render your documentation.
