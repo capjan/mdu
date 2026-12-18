@@ -7,16 +7,18 @@ navigation.order: 1
 The [mdu GitHub Pages Action](https://github.com/capjan/mdu-action) renders your documentation and publishes it to GitHub Pages using the Docker image.
 
 1. In your repository, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**.
-2. Add this workflow. It runs whenever files under `docs/` change on `main`:
+2. Add this workflow. It publishes on the first push of the workflow to `main`, then whenever the workflow or `docs/` changes. You can also use **Actions → Publish docs → Run workflow**.
 
 ```yaml title=".github/workflows/publish.yml"
 name: Publish docs
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
       - 'docs/**'
+      - '.github/workflows/publish.yml'
 
 permissions:
   contents: read

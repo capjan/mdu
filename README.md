@@ -60,12 +60,18 @@
 
 ## Quick start
 
+Already have Markdown files? Skip `mdu new` and run `mdu serve ./docs` from your project root. Replace `./docs` with the folder containing your Markdown files. Stop the preview with Ctrl+C before running the build.
+
+For a new project:
+
 ```bash
 dotnet tool install -g mdu   # install
 mdu new                      # create a starter docs project
 mdu serve                    # live preview of ./docs
 mdu render                   # build the site into ./site
 ```
+
+[Switch from MarkdownUtil](https://github.com/capjan/mdu/blob/main/Docs/Setup/DotNet-Tool-Installation.md#moving-from-markdownutil) · [Publish to GitHub Pages](https://github.com/capjan/mdu-action)
 
 <p align="center">
   <picture>
