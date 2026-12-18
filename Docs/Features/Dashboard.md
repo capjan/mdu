@@ -50,7 +50,7 @@ layout: dashboard
 | `---` | Starts a new row of groups |
 | A list item without a link | A note between the tiles |
 
-Every tile has two lines, the name and the subtitle, so tiles line up across all groups; a tile without a subtitle keeps the same height. The switch at the end of the toolbar changes to the compact view, which shows only the names and fits more tiles per row. The reader's choice stays in the browser for this page. Groups in a row share the width and wrap on narrow screens. Links to `.md` files point to the rendered pages, and all links open in the same tab unless you set `open: new-tab`. A [`tags` code block](Tags.md#list-tagged-pages-on-any-page) in a group fills it with the pages that carry a tag.
+Every tile has a name and a subtitle; both wrap instead of being cut off when space is tight. Tiles grow to fit their text, and a tile without a subtitle keeps the same minimum height. The switch at the end of the toolbar changes to the compact view, which shows only the names and fits more tiles per row; names still wrap when needed. The reader's choice stays in the browser for this page. Groups in a row share the width and wrap on narrow screens. Links to `.md` files point to the rendered pages, and all links open in the same tab unless you set `open: new-tab`. A [`tags` code block](Tags.md#list-tagged-pages-on-any-page) in a group fills it with the pages that carry a tag.
 
 ## Icons
 
