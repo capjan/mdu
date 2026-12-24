@@ -47,7 +47,7 @@
       <PackageReference Include="Microsoft.OpenApi" Version="3.10.2" />
       <PackageReference Include="Microsoft.OpenApi.YamlReader" Version="3.10.2" />
       <PackageReference Include="VectSharp.SVG" Version="1.10.2" />
-      <PackageReference Include="YamlDotNet" Version="18.1.0" />
+      <PackageReference Include="YamlDotNet" Version="18.1.2" />
     </ItemGroup>
 
     <ItemGroup>
