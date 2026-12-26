@@ -103,6 +103,8 @@ Both approaches follow the browser's effective preference, which can come from a
 | `content.icons` | `.icons`, if it exists | Folder with [your own icon sets](../Features/Icons-and-Emojis.md#your-own-icons) |
 | `content.tags` | None | Markdown page that defines the allowed [tags](../Features/Tags.md#define-the-vocabulary); unknown tags then stop `mdu render` and `mdu pdf` |
 | `content.code.annotate` | `true` | `false` turns off [code annotations](../Features/CodeBlocks.md#annotations) on all pages |
+| `content.tables.sortable` | `false` | Enable [sortable Markdown tables](../Features/Tables.md#sortable-tables) and cards on narrow screens |
+| `content.tables.locale` | `en-US` | Language tag for number separators and text sorting, for example `de-DE` |
 
 ### `diagrams`
 

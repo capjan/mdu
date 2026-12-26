@@ -497,6 +497,8 @@ public partial class HtmlRenderer
             ["TOC_LAYOUT_CLASS"] = showToc ? " has-on-this-page" : string.Empty,
             ["HAS_TOC"] = hasToc ? "true" : "false",
             ["IS_DASHBOARD"] = dashboard is null ? "false" : "true",
+            ["TABLE_SORT"] = _siteConfiguration.SortableTables
+                ? $" data-table-sort=\"{HtmlEncoder.Default.Encode(_siteConfiguration.TableLocale)}\"" : string.Empty,
             ["TOC_CONTROLS"] = hasToc ? "aria-controls=\"on-this-page\"" : string.Empty,
             ["HEADER_LAYOUT_CLASS"] = hasWideSidebar ? " has-wide-sidebar" : string.Empty,
             ["NAVIGATION_ITEMS"] = _siteAssets.HasNavigation

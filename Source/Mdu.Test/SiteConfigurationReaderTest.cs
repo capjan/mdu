@@ -10,6 +10,50 @@ namespace Mdu.Test;
 public class SiteConfigurationReaderTest
 {
     [Theory]
+    [InlineData("", null)]
+    [InlineData("content.tables.sortable: false", null)]
+    [InlineData("content.tables.sortable: true", "en-US")]
+    [InlineData("content:\n  tables:\n    sortable: true\n    locale: de-DE", "de-DE")]
+    public async Task EnablesTableSortingOnlyWhenConfigured(string yaml, string? locale)
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(root.FullName, "mdu.yml"), yaml);
+            var renderer = new Markdown.Renderer.HtmlRenderer();
+            renderer.PrepareBasePath(root.FullName, SiteConfigurationReader.Read(root.FullName));
+            using var writer = new StringWriter();
+            await renderer.WriteHtml(writer, "Inventory", "", 0, "| ID |\n| --- |\n| B |\n| A |", "");
+            var html = writer.ToString();
+            if (locale is null) Assert.DoesNotContain("data-table-sort=", html);
+            else Assert.Contains($"data-table-sort=\"{locale}\"", html);
+            Assert.Matches(@"<td>B</td>\s*</tr>\s*<tr>\s*<td>A</td>", html);
+            Assert.False(SiteConfigurationReader.ReadForContent(root.FullName).SortableTables);
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
+
+    [Theory]
+    [InlineData("content.tables.sortable", "maybe")]
+    [InlineData("content.tables.locale", "de_DE")]
+    public void RejectsInvalidTableSettings(string setting, string value)
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllText(Path.Combine(root.FullName, "mdu.yml"), $"{setting}: {value}");
+            Assert.Contains(setting, Assert.Throws<InvalidOperationException>(() => SiteConfigurationReader.Read(root.FullName)).Message);
+        }
+        finally
+        {
+            root.Delete(true);
+        }
+    }
+
+    [Theory]
     [InlineData("", true)]
     [InlineData("site.attribution: {}", true)]
     [InlineData("site.attribution:", true)]

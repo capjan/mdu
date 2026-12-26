@@ -16,7 +16,7 @@ public static class SiteConfigurationReader
         "site.attribution.visible",
         "site.colors.light.background", "site.colors.light.text", "site.colors.light.primary",
         "site.colors.dark.background", "site.colors.dark.text", "site.colors.dark.primary",
-        "content.glossary", "content.icons", "content.tags", "content.code.annotate",
+        "content.glossary", "content.icons", "content.tags", "content.code.annotate", "content.tables.sortable", "content.tables.locale",
         "diagrams.limits.elements", "diagrams.limits.links",
         "assets.server", "assets.public", "assets.project"
     ];
@@ -53,11 +53,13 @@ public static class SiteConfigurationReader
         var configuration = new SiteConfiguration
         {
             SiteName = ReadScalar(settings, "site.name") ?? "Documentation",
-            AttributionVisible = !includeHtmlSettings || ReadAttributionVisible(settings),
+            AttributionVisible = !includeHtmlSettings || ReadBoolean(settings, "site.attribution.visible", true),
             Glossary = ReadGlossary(settings),
             Icons = ReadIcons(settings),
             Tags = ReadTagsSetting(settings),
-            CodeAnnotations = ReadCodeAnnotations(settings),
+            CodeAnnotations = ReadBoolean(settings, "content.code.annotate", true),
+            SortableTables = includeHtmlSettings && ReadBoolean(settings, "content.tables.sortable", false),
+            TableLocale = includeHtmlSettings ? ReadTableLocale(settings) : "en-US",
             MaxDiagramElements = ReadDiagramLimit(settings, "elements"),
             MaxDiagramLinks = ReadDiagramLimit(settings, "links"),
             LogoLight = ReadAsset(settings, "site.logo", "light"),
@@ -295,7 +297,7 @@ public static class SiteConfigurationReader
         if (left is not YamlScalarNode { Value: var first } || right is not YamlScalarNode { Value: var second }) return false;
         return path switch
         {
-            "site.attribution.visible" or "content.code.annotate" =>
+            "site.attribution.visible" or "content.code.annotate" or "content.tables.sortable" =>
                 bool.TryParse(first, out var a) && bool.TryParse(second, out var b) && a == b,
             "diagrams.limits.elements" or "diagrams.limits.links" => TryParseLimit(first, out var a) && TryParseLimit(second, out var b) && a == b,
             _ => false
@@ -346,18 +348,19 @@ public static class SiteConfigurationReader
         return null;
     }
 
-    private static bool ReadAttributionVisible(Dictionary<string, YamlNode> settings)
+    private static bool ReadBoolean(Dictionary<string, YamlNode> settings, string key, bool fallback)
     {
-        if (!settings.TryGetValue("site.attribution.visible", out var value)) return true;
-        if (value is YamlScalarNode scalar && bool.TryParse(scalar.Value, out var visible)) return visible;
-        throw new InvalidOperationException("The 'site.attribution.visible' setting in mdu.yml must be true or false.");
+        if (!settings.TryGetValue(key, out var value)) return fallback;
+        if (value is YamlScalarNode scalar && bool.TryParse(scalar.Value, out var enabled)) return enabled;
+        throw new InvalidOperationException($"The '{key}' setting in mdu.yml must be true or false.");
     }
 
-    private static bool ReadCodeAnnotations(Dictionary<string, YamlNode> settings)
+    private static string ReadTableLocale(Dictionary<string, YamlNode> settings)
     {
-        if (!settings.TryGetValue("content.code.annotate", out var value)) return true;
-        if (value is YamlScalarNode scalar && bool.TryParse(scalar.Value, out var annotate)) return annotate;
-        throw new InvalidOperationException("The 'content.code.annotate' setting in mdu.yml must be true or false.");
+        var locale = ReadScalar(settings, "content.tables.locale") ?? "en-US";
+        if (System.Text.RegularExpressions.Regex.IsMatch(locale, @"\A[a-zA-Z]{2,3}(-[a-zA-Z]{4})?(-([a-zA-Z]{2}|[0-9]{3}))?\z"))
+            return locale;
+        throw new InvalidOperationException("The 'content.tables.locale' setting in mdu.yml must be a language tag such as de-DE.");
     }
 
     private static bool IsYamlNull(YamlNode node) =>

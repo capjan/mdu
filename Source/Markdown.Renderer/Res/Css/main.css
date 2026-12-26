@@ -487,6 +487,8 @@ body:has(.site-layout.sidebar-open) .navigation-toggle {
     font-size: 0.75rem;
 }
 
+.table-sort:focus-visible,
+.table-sort-controls select:focus-visible,
 .navigation-toggle:focus-visible,
 .toc-toggle:focus-visible,
 .sidebar-resizer:focus-visible,
@@ -3453,6 +3455,90 @@ table {
 
 .table-wrapper > table {
     margin: 0;
+}
+
+.sortable-table > thead th {
+    position: relative;
+    padding-inline-end: 2rem;
+}
+
+.table-sort {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding-inline-end: 0.6rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--control-rest);
+    text-align: end;
+    cursor: pointer;
+}
+
+.table-sort:focus-visible {
+    outline-offset: -2px;
+}
+
+.sortable-table th a {
+    position: relative;
+    z-index: 1;
+}
+
+.table-sort::after { content: "↕"; }
+[aria-sort="ascending"] > .table-sort::after { content: "↑"; }
+[aria-sort="descending"] > .table-sort::after { content: "↓"; }
+[aria-sort] > .table-sort { color: var(--control-current); }
+.table-sort:hover { color: var(--link); background: var(--hover-background); }
+
+.table-sort-controls {
+    display: none;
+}
+
+@media screen and (max-width: 600px) {
+    .table-sort-controls {
+        display: flex;
+        gap: 0.5rem;
+        margin-top: 1.5rem;
+    }
+
+    .table-sort-controls select {
+        min-width: 0;
+        padding: 0.5rem;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: var(--surface-header);
+        color: var(--control-rest);
+        font: inherit;
+    }
+
+    .table-sort-controls select:first-child { flex: 1; }
+    .table-sort-controls select:disabled { color: var(--control-disabled); }
+    .table-sort-controls + .table-wrapper { margin-top: 0.75rem; }
+    .sortable-table > thead { display: none; }
+    .sortable-table, .sortable-table > tbody { display: block; }
+
+    .sortable-table > tbody > tr {
+        display: block;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        margin-bottom: 0.75rem;
+    }
+
+    .sortable-table > tbody > tr > td {
+        display: block;
+        padding: 0.6rem 0.75rem;
+        overflow-wrap: anywhere;
+    }
+
+    .sortable-table > tbody > tr > td:last-child { border-bottom: 0; }
+
+    .sortable-table td[data-column]::before {
+        content: attr(data-column);
+        display: block;
+        color: var(--text-secondary);
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
 }
 
 th, td {

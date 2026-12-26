@@ -51,7 +51,7 @@ public class SharedNavigationTest
                 """ + "</script>";
             var page = Path.Combine(folder, "Page & #.html");
             await File.WriteAllTextAsync(page, writer.ToString().Replace("</body>", check + "</body>"));
-            var start = new ProcessStartInfo(ImageLightboxTest.FindBrowser()!) { RedirectStandardOutput = true, RedirectStandardError = true };
+            var start = new ProcessStartInfo(TestBrowser.FindBrowser()!) { RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var argument in new[] { "--headless=new", "--no-first-run", "--no-default-browser-check",
                 "--user-data-dir=" + Path.Combine(root, "profile"), "--virtual-time-budget=2000", "--dump-dom", new Uri(page).AbsoluteUri })
                 start.ArgumentList.Add(argument);

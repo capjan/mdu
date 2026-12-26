@@ -57,3 +57,33 @@ Cells can contain inline Markdown such as emphasis, code, links, icons, and keyb
 | Link     | [GitHub](https://github.com)     |
 | Icon     | :material-check-circle: Done     |
 | Keys     | ++ctrl+c++                       |
+
+## Sortable tables
+
+To let readers sort tables independently, enable sorting in `mdu.yml`. Set the locale to match the numbers in your Markdown. For example, use `de-DE` for decimal commas.
+
+```yaml title="mdu.yml"
+content:
+  tables:
+    sortable: true
+    locale: de-DE
+```
+
+Keep using ordinary Markdown tables. Put units in the heading so the cells contain just numbers.
+
+```markdown
+| Drive | Capacity (GB) |
+| ----- | ------------: |
+| A01   |        128,00 |
+| A02   |          7,10 |
+| A03   |           7,9 |
+| A04   |             – |
+```
+
+Click **Capacity (GB)** or press ++enter++ or ++space++ on the focused heading. The first sort gives `7,10 → 7,9 → 128,00 → –`. Activate the heading again to reverse the order. The arrow shows the direction. Empty cells and dashes (`-`, `–`, `—`) stay last in both directions.
+
+On narrow screens each row becomes a card. Choose a column and direction above the cards, or select **Original order** to reset the table.
+
+Numeric columns use the configured decimal and grouping separators. ISO dates such as `2026-03-15` sort chronologically. Text uses natural order, so `Drive 2` precedes `Drive 10`. Links, images and formatting move with their rows.
+
+Sorting starts off disabled and applies to Markdown tables with a single header row, at least two body rows and no merged cells. Raw HTML tables stay unchanged. Reloading the page restores the Markdown order. PDF exports and pages viewed without JavaScript keep that order too.
